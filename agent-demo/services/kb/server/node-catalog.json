@@ -1,0 +1,153 @@
+{
+  "version": "v1",
+  "generated_at": "2026-06-09T21:15:36",
+  "nodes": [
+    {
+      "name": "kb.list",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/cards",
+      "input": {
+        "layer?": "str",
+        "maturity?": "str",
+        "kind?": "str",
+        "collection?": "str",
+        "platform?": "str",
+        "archived?": "bool"
+      },
+      "output": "Card[]"
+    },
+    {
+      "name": "kb.get",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/cards/{id}",
+      "input": {
+        "id": "str"
+      },
+      "output": "Card"
+    },
+    {
+      "name": "kb.search",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/search",
+      "input": {
+        "q": "str",
+        "hybrid?": "bool",
+        "rerank?": "bool",
+        "tier?": "1|2|3",
+        "top_k?": "int",
+        "sop_stage?": "str"
+      },
+      "output": "{trace_id, tier_path, results}"
+    },
+    {
+      "name": "kb.stats",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/stats",
+      "input": {},
+      "output": "Stats"
+    },
+    {
+      "name": "kb.lint",
+      "kind": "read",
+      "method": "GET",
+      "path": "/api/v1/lint",
+      "input": {
+        "threshold?": "float"
+      },
+      "output": "{declared_contradictions, candidates, integrity_issues}"
+    },
+    {
+      "name": "kb.quick",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/cards/quick",
+      "input": {
+        "note": "str",
+        "platform?": "str",
+        "module?": "str",
+        "severity?": "str"
+      },
+      "output": "{status, id}"
+    },
+    {
+      "name": "kb.ingest",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/cards",
+      "input": {
+        "card": "ExperienceCard"
+      },
+      "output": "{status, id}",
+      "status": "reserved (M1 exposes quick; full govern gate = M6/engine)"
+    },
+    {
+      "name": "kb.promote",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/cards/{id}/promote",
+      "input": {
+        "id?": "str",
+        "to?": "draft|verified|proven",
+        "dry_run?": "bool"
+      },
+      "output": "{status, changes}"
+    },
+    {
+      "name": "kb.decay",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/govern/decay",
+      "input": {
+        "half_life?": "int",
+        "threshold?": "float",
+        "dry_run?": "bool"
+      },
+      "output": "{status, changes, archived_total}"
+    },
+    {
+      "name": "kb.feedback",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/events",
+      "input": {
+        "action_type": "str",
+        "card_id?": "str",
+        "query?": "str",
+        "outcome?": "str"
+      },
+      "output": "{status, promoted?}"
+    },
+    {
+      "name": "kb.hook",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/hook",
+      "input": {
+        "stage": "start-iteration|prd-opt|system-design-opt|split-dev-tasks|planned-development|development|review|post-fix",
+        "query?": "str",
+        "description?": "str",
+        "note?": "str",
+        "card_id?": "str",
+        "outcome?": "str"
+      },
+      "output": "inject:{inject_md, hits, tier_path} | capture:{captured, card|result}",
+      "status": "M4 workflow flywheel — one tool per SOP stage"
+    },
+    {
+      "name": "kb.promote_layer",
+      "kind": "write",
+      "method": "POST",
+      "path": "/api/v1/cards/{id}/promote-layer",
+      "input": {
+        "id": "str",
+        "to_layer": "team|tech-wiki|biz-wiki"
+      },
+      "output": "{status}",
+      "status": "reserved (M5 / §五 team sharing)"
+    }
+  ]
+}

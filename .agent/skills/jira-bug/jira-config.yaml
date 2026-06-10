@@ -1,0 +1,92 @@
+# Jira 连接与字段映射配置 — jira-bug Skill
+# 凭据（用户名/密码）只走环境变量，禁止写入本文件。
+# 接入新环境时按下方占位填写后再使用。
+
+connection:
+  # Jira 根地址，可被环境变量 JIRA_BASE_URL 覆盖；二者都缺则报错
+  base_url: "https://jira.quickcan.com"
+  # 默认提交/查询的项目 key
+  project_key: "KKQA"
+  # 创建时默认 issue 类型名（本实例「缺陷」即 Bug，类型集：缺陷/改进/任务/新功能/子任务）
+  issue_type: "缺陷"
+  # 自建实例使用自签证书 → 默认跳过 SSL 校验（脚本读取此项，无需每次传 --no-verify-ssl）
+  verify_ssl: false
+
+# =====================================================================
+# 三个下拉选项字段（值名 → Jira 选项 id）。
+# 工作流以 AskQuestion 呈现这些值供用户选择；脚本 `--option 字段名=值名`
+# 会按下表解析成对应 Jira 字段 + {"id": ...} 提交（避免按名校验失败）。
+# 取值来自 KKQA「缺陷」类型 createmeta（如项目改配置需同步刷新此表）。
+# =====================================================================
+field_options:
+  优先级:
+    field: priority
+    options:
+      紧急: "1"
+      严重: "2"
+      重要: "3"
+      Medium: "10100"
+      次要: "4"
+      微小: "5"
+  缺陷类型:                       # customfield_10202（必填）
+    field: customfield_10202
+    options:
+      开发中可避免的问题: "10101"
+      普通问题: "10200"
+      修复引入新问题: "10607"
+      原功能问题: "10608"
+      性能问题+特殊场景/机型: "10103"
+      功能需求不明确/需求变动: "10100"
+      对测试思路有帮助的: "10102"
+      建议优化: "10609"
+  所属系统:                       # customfield_10300（单选，用于表达"端/系统"）
+    field: customfield_10300
+    options:
+      Android: "10201"
+      iOS: "10202"
+      前端: "10203"
+      服务端: "10204"
+      推荐服务: "10601"
+      后台: "10314"
+      API接口: "10313"
+      数据: "10606"
+
+# 「优先级」P0/P1/P2 → 优先级选项名（自动判端后给默认建议用）
+priority_map:
+  P0: "紧急"
+  P1: "重要"
+  P2: "次要"
+
+# 本项目"端" → 所属系统选项名（自动判端后映射到 customfield_10300；单选取主责端）
+side_to_system:
+  小程序:   "前端"
+  服务端:   "服务端"
+  后台前端: "后台"
+
+# 创建「缺陷」时的必填/默认自定义字段（本实例 KKQA「缺陷」类型必填）。
+# create 时若未通过 --field 显式指定，工作流应带上这些默认值；值为 {"id": "..."}。
+create_required_fields:
+  # customfield_10202 = 「缺陷类型」(select)，必填。
+  # 可选值：开发中可避免的问题=10101 / 普通问题=10200 / 修复引入新问题=10607 /
+  #         原功能问题=10608 / 性能问题+特殊场景机型=10103 / 功能需求不明确需求变动=10100 /
+  #         对测试思路有帮助的=10102 / 建议优化=10609
+  customfield_10202: { id: "10608" }   # 默认「原功能问题」，按实际 Bug 性质调整
+
+# 本项目端 → 代码目录，供 AI 动态判端时定位追踪
+code_dirs:
+  小程序:   "frontend-mini"
+  服务端:   "backend"
+  后台前端: "frontend-admin"
+
+# search 子命令支持的筛选条件白名单（仅作文档约束，详见 references/jql-filters.md）
+search_filters:
+  - project
+  - status
+  - assignee
+  - reporter
+  - priority
+  - label
+  - component
+  - text
+  - created_after
+  - created_before

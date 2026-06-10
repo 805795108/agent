@@ -1,0 +1,17 @@
+{
+  "total": 1,
+  "average_score": 1.0,
+  "passed": true,
+  "results": [
+    {
+      "id": "kb-enum-drift",
+      "score": 1.0,
+      "matched": [
+        "enum",
+        "drift",
+        "fix"
+      ],
+      "missing": []
+    }
+  ]
+}

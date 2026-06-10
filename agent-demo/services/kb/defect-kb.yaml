@@ -1,0 +1,6 @@
+project:
+  name: demo
+  platforms: [backend, ios, web, android]
+data:
+  cards_path: defect-kb-data/cards.jsonl
+  chroma_path: defect-kb-data/chroma_db/

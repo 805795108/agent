@@ -1,0 +1,310 @@
+---
+description: 后端编码规范 — Python 3.12 · FastAPI · LangGraph · SQLite
+globs: ["agent-demo/backend/**/*"]
+alwaysApply: false
+---
+
+# 后端编码规范（Python FastAPI）
+
+> 每条规则都是项目的选择决策——不说明就会做错。修改范围内发现违反，主动修正。
+
+## 1. 技术栈与契约
+
+| 类别 | 选型 |
+|------|------|
+| 语言 / 框架 | Python 3.12 · FastAPI（Gateway API，端口 8001） |
+| Agent 框架 | LangGraph（`deerflow-harness` 包，`deerflow.*`） |
+| 数据库 | SQLite（`deerflow.db`），通过 `aiohttp` 异步访问 |
+| 对象存储 | 本地文件系统（sandbox 模式）/ Docker provisioner（可选） |
+| 包管理 | uv / pip + `pyproject.toml` |
+| 测试 | pytest（`make test`；blocking-io gate 严格检测异步安全） |
+| Lint / 格式化 | ruff（`make lint` / `make format`） |
+| 配置 | `config.yaml`（主配置）+ 环境变量 |
+
+### 契约文件
+
+| 契约 | 路径 | 约束 |
+|------|------|------|
+| API 定义 | `app/gateway/routers/*.py` | FastAPI Router 为唯一真实来源，路由定义即合约 |
+| Agent Schema | `packages/harness/deerflow/agents/` | Agent state / thread state 定义 |
+| 配置 | `config.yaml` | 全局配置（模型、sandbox、工具、MCP、skills） |
+
+### 冲突优先级
+
+代码与 config.yaml 不一致 → **改代码**。config.yaml 与需求矛盾 → **暂停，需求优先**。
+
+---
+
+## 2. 分层与模块边界
+
+### 2.1 双层架构
+
+```
+agent-demo/backend/
+├── packages/harness/deerflow/     ← Harness 层（可发布框架包）
+│   ├── agents/                    ← LangGraph agent 系统
+│   │   ├── lead_agent/            ← 主 agent（工厂 + system prompt）
+│   │   ├── middlewares/           ← 10 个中间件组件
+│   │   ├── memory/                ← 记忆提取、队列、prompts
+│   │   └── thread_state.py        ← ThreadState schema
+│   ├── sandbox/                   ← 沙箱执行系统
+│   ├── subagents/                 ← 子 agent 委派系统
+│   ├── tools/builtins/            ← 内置工具
+│   ├── mcp/                       ← MCP 集成
+│   ├── models/                    ← 模型工厂（thinking/vision 支持）
+│   ├── skills/                    ← Skills 发现、加载、解析
+│   ├── config/                    ← 配置系统
+│   └── utils/                     ← 工具函数
+│
+└── app/                           ← App 层（应用代码）
+    ├── gateway/                   ← FastAPI Gateway API
+    │   ├── app.py                 ← FastAPI 应用入口
+    │   ├── routers/               ← 路由模块
+    │   └── auth/                  ← 认证系统（JWT / providers）
+    └── channels/                  ← IM 平台集成（飞书/Slack/Telegram等）
+```
+
+### 2.2 🔴 依赖方向（强制）
+
+```
+app.* → deerflow.*  ✅ 允许
+deerflow.* → app.*  🔴 禁止（CI 强制校验）
+```
+
+边界由 `tests/test_harness_boundary.py` 在 CI 中强制执行。
+
+### 2.3 导入约定
+
+```python
+# Harness 内部
+from deerflow.agents import make_lead_agent
+from deerflow.models import create_chat_model
+from deerflow.config import get_app_config
+
+# App 内部
+from app.gateway.app import app
+from app.channels.service import start_channel_service
+
+# App → Harness（允许）
+from deerflow.config import get_app_config
+
+# Harness → App（禁止，CI 会报错）
+# from app.gateway.routers.uploads import ...  # ← 不可
+```
+
+### 2.4 路由模块命名
+
+| 模块 | 职责 |
+|------|------|
+| `routers/agents.py` | Agent 管理 |
+| `routers/threads.py` | 对话线程 CRUD |
+| `routers/runs.py` | Agent 运行管理 |
+| `routers/thread_runs.py` | 线程内运行 |
+| `routers/mcp.py` | MCP 集成 |
+| `routers/skills.py` | Skills 管理 |
+| `routers/uploads.py` | 文件上传 |
+| `routers/knowledge.py` | 知识库桥接 |
+| `routers/memory.py` | 记忆管理 |
+| `routers/models.py` | 模型配置管理 |
+| `routers/auth.py` | 认证 |
+| `routers/share.py` | 分享/嵌入 |
+| `routers/trace.py` | 运行追踪 |
+| `routers/channels.py` | 渠道管理 |
+| `routers/conversation_logs.py` | 对话日志 |
+
+### 2.5 Gateway 中间件
+
+| 中间件 | 文件 | 职责 |
+|--------|------|------|
+| Auth | `gateway/auth_middleware.py` | 请求认证 + 用户注入 |
+| CSRF | `gateway/csrf_middleware.py` | CSRF 防护 |
+| Internal Auth | `gateway/internal_auth.py` | 内部服务认证 |
+| LangGraph Auth | `gateway/langgraph_auth.py` | LangGraph 兼容认证 |
+
+---
+
+## 3. 命名规范
+
+### 3.1 文件 / 模块
+
+| 目标 | 风格 | 示例 |
+|------|------|------|
+| Python 文件 | snake_case | `auth_middleware.py`、`message_bus.py` |
+| 包目录 | snake_case（无 `_` 前缀） | `lead_agent/`、`routers/` |
+| 测试文件 | `test_*.py`（与源文件同位或 `tests/` 目录） | `test_harness_boundary.py` |
+
+### 3.2 标识符
+
+| 目标 | 风格 | 示例 |
+|------|------|------|
+| 类名 | PascalCase | `ThreadState`、`RunManager`、`StreamBridge` |
+| 函数/方法 | snake_case | `make_lead_agent()`、`get_app_config()` |
+| 常量 | UPPER_SNAKE_CASE | `DEFAULT_MODEL_NAME` |
+| 私有成员 | `_` 前缀 | `_internal_helper()` |
+| 模块级私有 | `_` 前缀（文件/函数） | `_utils.py` |
+
+### 3.3 API 路径
+
+| 规则 | 示例 | 反例 |
+|------|------|------|
+| kebab-case 复数 | `/api/knowledge/search` | `/api/knowledgeSearch` |
+| 非 CRUD 用动词子路径 | `/api/models/{name}/test` | `/api/testModel` |
+| 资源名复数 | `/api/threads` | `/api/thread` |
+| LangGraph 兼容 | `/api/langgraph/*` | 自定义路径前缀 |
+
+---
+
+## 4. 配置管理
+
+### 4.1 配置源优先级
+
+1. 环境变量（最高优先级）
+2. `config.yaml`（主配置文件）
+3. 代码内默认值
+
+### 4.2 config.yaml 结构
+
+```yaml
+app:
+  name: deerflow
+  version: ...
+
+models:        # 模型配置
+sandbox:       # 沙箱配置
+mcp:           # MCP servers 配置
+skills:        # Skills 配置
+knowledge:     # 知识库配置
+tools:         # 工具配置
+```
+
+### 4.3 环境变量读取
+
+| 规则 | 说明 |
+|------|------|
+| 通过 `deerflow.config` 统一读取 | 不在业务代码中直接 `os.environ.get()` |
+| 敏感信息不写 `config.yaml` | 密钥/Token 走环境变量 |
+| 配置缺失 → 启动时 fail-fast | 不在运行时静默降级 |
+
+---
+
+## 5. 异步安全
+
+> 🔴 **所有 I/O 必须通过 asyncio 执行**。阻塞 I/O 调用会上报 `BlockingError` 并导致 CI 失败。
+
+### 5.1 强制规则
+
+| 规则 | 正确做法 | 禁止做法 |
+|------|---------|---------|
+| 文件 I/O | `asyncio.to_thread()` 包装 | 直接 `open()` / `os.path.*` 同步调用 |
+| 数据库 | SQLite 通过 `aiohttp` 异步访问 | 同步 SQLite 调用 |
+| HTTP 请求 | `httpx.AsyncClient` / `aiohttp` | `requests` 库 |
+| 子进程 | `asyncio.create_subprocess_exec()` | `subprocess.run()` |
+| 随机数 | `secrets` 模块 | 阻塞式随机源 |
+
+### 5.2 Blocking I/O 检测
+
+```bash
+make detect-blocking-io   # AST 静态扫描
+make test-blocking-io      # 运行时 Blockbuster gate
+```
+
+**检测范围**：`app/`、`packages/harness/deerflow/`、`scripts/`。CI 通过 `.github/workflows/backend-blocking-io-tests.yml` 强制执行。
+
+### 5.3 豁免标记
+
+特定测试可通过 `@pytest.mark.allow_blocking_io` 标记豁免。
+
+---
+
+## 6. Agent 开发
+
+### 6.1 Agent 生命周期
+
+```
+Thread 创建 → Run 启动 → Agent 执行（工具调用循环）→ Stream 输出 → 完成
+```
+
+### 6.2 Middleware 规范
+
+Middleware 位于 `agents/middlewares/`，通过 before/after hooks 介入 agent 执行链：
+
+- `before_agent()` → agent 执行前
+- `after_agent()` → agent 执行后
+- Middleware 不得直接导入 `app.*` 模块
+
+### 6.3 Tool 开发
+
+| 规则 | 说明 |
+|------|------|
+| 内置工具 | `tools/builtins/` 目录 |
+| 社区工具 | `community/` 目录（tavily, jina_ai, firecrawl 等） |
+| MCP 工具 | 通过 `mcp/` 模块动态加载 |
+| 工具注册 | 通过 `deerflow.tools` 注册表 |
+
+---
+
+## 7. 测试
+
+### 7.1 测试体系
+
+| 类型 | 命令 | 范围 |
+|------|------|------|
+| 单元测试 | `make test` | 全量 pytest |
+| Blocking IO | `make test-blocking-io` | 运行时阻塞检测 |
+| 边界测试 | `tests/test_harness_boundary.py` | harness→app 导入防火墙 |
+| 回归测试 | `tests/test_docker_sandbox_*.py` | Docker/provisioner 行为 |
+
+### 7.2 测试文件放置
+
+| 规则 | 说明 |
+|------|------|
+| 单元测试 | `tests/` 目录，与源码结构镜像 |
+| Blocking IO | `tests/blocking_io/` 目录 |
+| 文件命名 | `test_*.py` |
+| 类命名 | `Test*` |
+| 函数命名 | `test_*` |
+
+### 7.3 禁止
+
+| 规则 | 说明 |
+|------|------|
+| 同步 I/O 在异步测试中 | 会被 Blockbuster gate 拦截 |
+| Harness 测试导入 `app.*` | 会被 `test_harness_boundary.py` 拦截 |
+
+---
+
+## 8. 日志
+
+使用 Python `logging` 模块（通过 `deerflow` 统一配置）。
+
+### 8.1 级别
+
+| 级别 | 场景 |
+|------|------|
+| ERROR | 不可恢复异常，需要人工介入 |
+| WARNING | 可自愈/已降级但需关注 |
+| INFO | 关键业务动作（agent 启动/完成、工具调用） |
+| DEBUG | 开发调试细节 |
+
+### 8.2 禁止
+
+| 规则 | 原因 |
+|------|------|
+| `print()` | 用 `logging` 替代 |
+| 循环内打 INFO/WARNING | 日志风暴 |
+| 记录敏感信息（token/key） | 合规 |
+
+---
+
+## 9. AI 反模式速查表
+
+| 错误做法 | 正确做法 |
+|---------|---------|
+| Harness 导入 `app.*` | 单向依赖，harness 不感知 app |
+| 同步 `open()` 在 async 函数中 | `asyncio.to_thread(open, ...)` |
+| 直接 `subprocess.run()` | `asyncio.create_subprocess_exec()` |
+| 用 `requests` 库 | `httpx.AsyncClient` |
+| 直接 `os.environ.get()` | `deerflow.config` 统一读取 |
+| 跳过 config.yaml 硬编码配置 | 所有可配置项走 config.yaml |
+| 路由中写复杂业务逻辑 | Router → Service → Agent |
+| 变更历史注释（`// 原 X 已废弃`） | 删除，git 追踪历史 |

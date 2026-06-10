@@ -1,0 +1,192 @@
+---
+description: DeerFlow 前端编码规范 — Next.js 16 · React 19 · Tailwind 4 · LangGraph SDK
+globs: ["agent-demo/frontend/**/*"]
+alwaysApply: false
+---
+
+# DeerFlow 前端编码规范
+
+> 🔴 MUST：修改范围内发现违反，主动修正。🟡 SHOULD：用户明确要求或技术不可行时可例外。
+>
+> **默认级别**：除明确标注 🟡 的条目外，本文件所有规则均为 🔴 MUST。
+>
+> **适用范围**：`agent-demo/frontend/` 子项目（Next.js 16 App Router + LangGraph Agent Chat UI）。
+
+---
+
+## 1. 技术栈
+
+| 类别 | 选型 |
+|------|------|
+| 语言 / 框架 | TypeScript 5.8 (strict) · Next.js 16（App Router + Turbopack） · React 19 |
+| 样式 | Tailwind CSS 4（`@import "tailwindcss"` 语法 + CSS 变量主题） |
+| 状态管理 | TanStack Query（服务端状态）+ React hooks（UI 状态）+ localStorage（用户设置） |
+| AI/Agent | `@langchain/langgraph-sdk`（LangGraph 后端通信）+ `@langchain/core` |
+| UI 组件 | Shadcn UI（`components/ui/`）+ MagicUI + React Bits |
+| AI Elements | Vercel AI SDK elements（`components/ai-elements/`，自动生成，ESLint 忽略） |
+| 包管理 | pnpm 10.26.2 |
+| 单元测试 | Vitest（`tests/unit/`，镜像 `src/` 布局） |
+| E2E | Playwright（Chromium，mock 后端 API 通过 `page.route()`） |
+| Lint | ESLint + Prettier（`pnpm lint` / `pnpm lint:fix`） |
+| Type Check | `tsc --noEmit`（`pnpm typecheck`） |
+| 环境校验 | `@t3-oss/env-nextjs` + Zod（`src/env.js`），`SKIP_ENV_VALIDATION=1` 跳过 |
+| 鉴权 | better-auth（`src/server/better-auth/`，尚未激活） |
+
+---
+
+## 2. 项目结构
+
+```
+agent-demo/frontend/
+├── src/
+│   ├── app/                          ← Next.js App Router
+│   │   ├── layout.tsx                ← 根布局
+│   │   ├── page.tsx                  ← Landing page（`/`）
+│   │   ├── workspace/                ← 主工作区
+│   │   │   ├── layout.tsx
+│   │   │   └── chats/
+│   │   │       └── [thread_id]/      ← 对话页面
+│   │   │           └── page.tsx      ← 对话入口（composer busy-state）
+│   │   ├── api/                      ← API routes
+│   │   └── mock/                     ← Mock/demo 页面
+│   ├── components/                   ← React 组件
+│   │   ├── ui/                       ← Shadcn UI 原语（ESLint 忽略）
+│   │   ├── ai-elements/              ← Vercel AI SDK 元素（ESLint 忽略）
+│   │   ├── workspace/                ← 工作区组件（messages, artifacts, settings）
+│   │   └── landing/                  ← Landing 页面组件
+│   ├── core/                         ← 核心业务逻辑
+│   │   ├── api/                      ← LangGraph client 单例
+│   │   ├── artifacts/                ← Artifact 加载与缓存
+│   │   ├── config/                   ← 应用配置
+│   │   ├── i18n/                     ← 国际化（en-US, zh-CN）
+│   │   ├── mcp/                      ← MCP 集成
+│   │   ├── messages/                 ← 消息处理与转换
+│   │   ├── models/                   ← TypeScript 类型定义
+│   │   ├── settings/                 ← 用户设置（localStorage）
+│   │   ├── skills/                   ← Skills 安装与管理
+│   │   ├── threads/                  ← Thread 管理（hooks + types）
+│   │   ├── todos/                    ← Todo 系统
+│   │   ├── memory/                   ← 持久化用户记忆系统
+│   │   └── utils/                    ← 工具函数
+│   ├── hooks/                        ← 共享 React hooks
+│   ├── lib/                          ← 基础设施（cn(), clsx + tailwind-merge）
+│   ├── server/                       ← 服务端代码（better-auth，尚未激活）
+│   └── styles/                       ← 全局 CSS（Tailwind v4 @import + CSS 变量）
+├── tests/
+│   ├── unit/                         ← 单元测试（Vitest，镜像 src/ 布局）
+│   └── e2e/                          ← E2E 测试（Playwright）
+├── public/                           ← 静态资源
+├── next.config.ts
+├── tailwind.config.ts
+├── playwright.config.ts
+├── vitest.config.ts
+├── tsconfig.json
+└── package.json
+```
+
+---
+
+## 3. 数据流
+
+```
+User Input → Thread Hooks (core/threads/hooks.ts)
+  → LangGraph SDK streaming (core/api/)
+    → Stream Events → Thread State 更新 (messages, artifacts, todos)
+      → TanStack Query 管理服务端状态
+      → localStorage 存储用户设置
+        → Components 订阅 Thread State 渲染更新
+```
+
+### 关键交互所有权
+
+| 文件 | 职责 |
+|------|------|
+| `app/workspace/chats/[thread_id]/page.tsx` | Composer busy-state 接线 |
+| `core/threads/hooks.ts` | 提交前上传状态 + Thread 提交 |
+| `hooks/usePoseStream.ts` | 被动 store selector（全局 WebSocket 生命周期在 App.tsx） |
+
+---
+
+## 4. 编码规则
+
+### 4.1 🔴 MUST
+
+| 规则 | 正确做法 | 禁止做法 |
+|------|---------|---------|
+| **Server Components 优先** | 默认 Server Component，仅交互组件加 `"use client"` | 全文件默认 `"use client"` |
+| **LangGraph client** | `getAPIClient()` 单例（`core/api/`） | 多处 `new Client()` |
+| **Thread 状态** | 通过 `useThreadStream` / `useSubmitThread` / `useThreads` hooks | 直接操作 thread state |
+| **服务端状态** | TanStack Query 管理 | 组件内手动 fetch + setState |
+| **用户设置** | localStorage + `core/settings/` | 硬编码默认值 |
+| **环境变量** | `src/env.js`（`@t3-oss/env-nextjs` + Zod 校验），fail-fast | `process.env.X!` 各处散落 |
+| **CSS 变量** | Tailwind v4 `@import "tailwindcss"` + CSS 变量主题 | hardcode 颜色/尺寸 |
+| **导入顺序** | builtin → external → internal → parent → sibling，字母序，组间空行 | 无序导入 |
+| **类型导入** | `import { type Foo }` 行内类型导入 | `import type { Foo }` 单独导入语句 |
+| **未使用变量** | 前缀 `_`（`_unusedVar`） | 直接删除（可能影响解构） |
+| **样式工具** | `cn()` from `clsx` + `tailwind-merge`（`lib/`） | 手写 className 拼接 |
+| **国际化** | `core/i18n/`（en-US / zh-CN） | 硬编码中文/英文文案 |
+
+### 4.2 🟡 SHOULD
+
+| 规则 | 说明 |
+|------|------|
+| **组件文件 ≤ 200 行** | 超出拆子组件 / 抽 hook |
+| **方法行数 ≤ 80 行** | 超出拆私有函数 |
+| **named export** | 除 Next.js 强制 default export 的文件外，使用 named export |
+| **新增功能先写测试** | 单元测试 → `tests/unit/`，E2E → `tests/e2e/` |
+
+---
+
+## 5. 测试
+
+| 类型 | 命令 | 说明 |
+|------|------|------|
+| 单元测试 | `pnpm test` | Vitest，文件放 `tests/unit/`，镜像 `src/` 结构 |
+| E2E | `pnpm test:e2e` | Playwright + Chromium，mock 后端 API 通过 `page.route()` |
+| Lint | `pnpm lint` | ESLint |
+| Lint Fix | `pnpm lint:fix` | ESLint 自动修复 |
+| Type Check | `pnpm typecheck` | `tsc --noEmit` |
+| 全量检查 | `pnpm check` | lint + type check（提交前建议运行） |
+
+### E2E 测试要点
+- 通过 `page.route()` 拦截所有后端 API 请求
+- 测试真实页面交互（导航、聊天输入、流式响应）
+- 配置文件：`playwright.config.ts`
+
+---
+
+## 6. UI 组件库约定
+
+| 组件来源 | 路径 | 规则 |
+|---------|------|------|
+| Shadcn UI | `components/ui/` | 自动生成，ESLint 忽略；按需引入 |
+| AI Elements | `components/ai-elements/` | 自动生成，ESLint 忽略 |
+| MagicUI | 外部依赖 | 按需引入 |
+| React Bits | 外部依赖 | 按需引入 |
+
+**禁止**：手写重复 UI 原语（如已有 Shadcn 组件则使用之，不自行实现 Button/Dialog/Input 等）。
+
+---
+
+## 7. 安全
+
+| 规则 | 说明 |
+|------|------|
+| 环境变量 | 敏感信息不带 `NEXT_PUBLIC_` 前缀 |
+| XSS | 不使用 `dangerouslySetInnerHTML` |
+| CSRF | 写操作必须带认证 token |
+| 日志脱敏 | 不打印 token/密钥到控制台 |
+
+---
+
+## 8. AI 反模式速查表
+
+| 错误做法 | 正确做法 |
+|---------|---------|
+| 组件内裸 `fetch()` + 手动 setState | TanStack Query 或 thread hooks |
+| 直接构造 `new Client()` | `getAPIClient()` 单例 |
+| `process.env.NEXT_PUBLIC_X` 散落各处 | `src/env.js` 统一校验 |
+| 硬编码文案 | `core/i18n/` 国际化 |
+| 手写 className 拼接逻辑 | `cn()` from `lib/` |
+| Server Component 中 `"use client"` | 仅交互组件标记 |
+| 引入额外的 UI 库替代已有 Shadcn 组件 | 复用 `components/ui/` |

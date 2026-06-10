@@ -1,0 +1,150 @@
+{
+  "skill_name": "web-feature-dev-sop-skill",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "按技术方案实现订单列表页 /orders。技术方案在 docs/designs/order-list.md，PRD 条目参考技术方案中的需求整理部分。请按 SOP 完成完整开发交付。",
+      "expected_output": "实现订单列表页，包含所有组件、hooks、类型定义、路由注册和测试。关键验证点：(1) 状态矩阵中全部 9 种场景都有对应实现，(2) 设计规格中的具体数值（间距、颜色、圆角等）被精确使用而非近似值，(3) 全部 7 个埋点事件都已埋入，(4) Tab 切换时旧数据半透明 0.5 的过渡效果，(5) 骨架屏 6 行、空态/错误态的精确尺寸和样式。",
+      "files": [
+        "mock-project/docs/designs/order-list.md",
+        "mock-project/src/services/api.ts",
+        "mock-project/src/components/PullToRefresh.tsx",
+        "mock-project/src/components/Skeleton.tsx",
+        "mock-project/src/router/index.tsx",
+        "mock-project/package.json",
+        "mock-project/docs/architecture/system-architecture.md",
+        "mock-project/docs/architecture/routes.md",
+        "mock-project/docs/architecture/dataflow.md"
+      ],
+      "assertions": [
+        {
+          "id": "state-matrix-coverage",
+          "text": "状态矩阵中全部 9 种场景（首次加载中/加载成功有数据/加载成功无数据/首次加载失败/切换Tab加载中/加载更多中/加载更多失败/已加载全部/下拉刷新中）在代码中都有对应的条件渲染分支",
+          "type": "code_inspection"
+        },
+        {
+          "id": "design-token-precision",
+          "text": "关键设计数值被精确使用而非近似：卡片圆角 12px(rounded-xl)、卡片阴影 0 1px 4px rgba(0,0,0,0.06)、Tab 指示条 2px #FF6B35、空态插画 160x160px",
+          "type": "code_inspection"
+        },
+        {
+          "id": "tracking-events-complete",
+          "text": "全部 7 个埋点事件（order_list_view/order_tab_switch/order_card_click/order_list_pull_refresh/order_list_load_more/order_empty_go_shopping/order_error_retry）都已实现",
+          "type": "code_inspection"
+        },
+        {
+          "id": "tab-switch-transition",
+          "text": "Tab 切换时保留旧数据并降低透明度到 0.5 的过渡效果有实现",
+          "type": "code_inspection"
+        },
+        {
+          "id": "skeleton-spec",
+          "text": "骨架屏为 6 行占位卡片，使用 animate-pulse 动画",
+          "type": "code_inspection"
+        },
+        {
+          "id": "status-color-mapping",
+          "text": "订单状态颜色映射正确：待付款 #FF6B35，待发货/待收货 #333333，已完成 #999999，已取消 #CCCCCC",
+          "type": "code_inspection"
+        },
+        {
+          "id": "amount-conversion",
+          "text": "金额从分转换为元显示，使用 (amount/100).toFixed(2) 或等价方式",
+          "type": "code_inspection"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "帮我实现订单列表页的 OrderCard 和 OrderProductRow 组件。技术方案在 docs/designs/order-list.md 的 §2.3 和 §2.4。注意要严格按设计稿规格来做。",
+      "expected_output": "实现 OrderCard 和 OrderProductRow 两个组件，以及对应的测试。",
+      "files": [
+        "mock-project/docs/designs/order-list.md",
+        "mock-project/package.json",
+        "mock-project/docs/architecture/system-architecture.md"
+      ],
+      "assertions": [
+        {
+          "id": "card-container-spec",
+          "text": "OrderCard 容器：白色背景、圆角 12px(rounded-xl)、margin-bottom 12px、左右 margin 16px、内 padding 16px、阴影 0 1px 4px rgba(0,0,0,0.06)",
+          "type": "code_inspection"
+        },
+        {
+          "id": "status-color-all-variants",
+          "text": "5 种状态颜色全部正确映射：待付款 #FF6B35，待发货 #333333，待收货 #333333，已完成 #999999，已取消 #CCCCCC",
+          "type": "code_inspection"
+        },
+        {
+          "id": "product-row-dimensions",
+          "text": "OrderProductRow: 高度 80px、商品图 64x64px 圆角 8px(rounded-lg)、图文间距 12px",
+          "type": "code_inspection"
+        },
+        {
+          "id": "product-name-truncation",
+          "text": "商品名最多 2 行，超出省略（line-clamp-2 或等价 CSS）",
+          "type": "code_inspection"
+        },
+        {
+          "id": "amount-display-format",
+          "text": "底部行显示 '共 {n} 件 合计: ¥{amount}' 格式，其中 '共..合计' 14px #333333，金额 16px Bold #1A1A1A",
+          "type": "code_inspection"
+        },
+        {
+          "id": "divider-spec",
+          "text": "商品区域顶部有 1px 分割线颜色 #F0F0F0，与头部间距 12px",
+          "type": "code_inspection"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "我要实现订单列表页，主要关注数据层和状态管理。包括 useOrderList hook 和页面入口的状态切换逻辑。技术方案在 docs/designs/order-list.md。所有状态场景都要覆盖。",
+      "expected_output": "实现 useOrderList hook 和页面入口组件，覆盖完整的状态管理。",
+      "files": [
+        "mock-project/docs/designs/order-list.md",
+        "mock-project/src/services/api.ts",
+        "mock-project/src/components/PullToRefresh.tsx",
+        "mock-project/package.json",
+        "mock-project/docs/architecture/system-architecture.md",
+        "mock-project/docs/architecture/dataflow.md"
+      ],
+      "assertions": [
+        {
+          "id": "infinite-query-usage",
+          "text": "使用 TanStack Query 的 useInfiniteQuery 实现分页",
+          "type": "code_inspection"
+        },
+        {
+          "id": "all-9-states-rendered",
+          "text": "页面入口中对状态矩阵 9 种场景的条件渲染全部到位（不遗漏切换Tab加载中的半透明效果、加载更多失败的重试文案）",
+          "type": "code_inspection"
+        },
+        {
+          "id": "tab-keep-previous-data",
+          "text": "Tab 切换时使用 keepPreviousData(或 placeholderData) 保留旧数据 + 透明度 0.5",
+          "type": "code_inspection"
+        },
+        {
+          "id": "pull-refresh-resets-page",
+          "text": "下拉刷新后重置到第一页（refetch 或 remove + refetch）",
+          "type": "code_inspection"
+        },
+        {
+          "id": "load-more-failure-text",
+          "text": "加载更多失败时显示'加载失败，点击重试'文案（非静默失败）",
+          "type": "code_inspection"
+        },
+        {
+          "id": "intersection-observer",
+          "text": "触底加载使用 Intersection Observer（非 scroll 事件监听）",
+          "type": "code_inspection"
+        },
+        {
+          "id": "tab-disables-during-load",
+          "text": "首次加载中和首次加载失败时 Tab 栏不可点击",
+          "type": "code_inspection"
+        }
+      ]
+    }
+  ]
+}

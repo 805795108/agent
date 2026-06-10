@@ -1,0 +1,8 @@
+{
+  "update": {
+    "repo_url": "git@codeup.aliyun.com:61c1c178fa282c88e103c790/web/common/skill-market.git",
+    "branch": "master",
+    "skill_name": "web-ui-fidelity-test-skill",
+    "auto_update": false
+  }
+}

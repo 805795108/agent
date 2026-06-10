@@ -1,0 +1,68 @@
+{
+  "summary": {
+    "total_cards": 17,
+    "maturity": {
+      "draft": 8,
+      "verified": 3,
+      "proven": 3
+    },
+    "raw": {
+      "total": 17,
+      "archived": 3,
+      "maturity": {
+        "draft": 8,
+        "verified": 3,
+        "proven": 3
+      },
+      "hits": 57,
+      "adopted": 21,
+      "adopt_rate": 37,
+      "lint": [
+        {
+          "id": "DEF-20260412-006",
+          "contradicts": [
+            "DEF-20260415-009"
+          ]
+        },
+        {
+          "id": "DEF-20260415-009",
+          "contradicts": [
+            "DEF-20260412-006"
+          ]
+        }
+      ],
+      "stale_drafts": [
+        "DEF-20260604-002",
+        "DEF-20260604-003",
+        "DEF-20260604-004",
+        "DEF-20260604-005",
+        "DEF-20260604-006",
+        "DEF-20260604-007",
+        "DEF-20260604-008",
+        "DEF-20260604-009"
+      ],
+      "engine": true
+    }
+  },
+  "findings": [
+    {
+      "priority": "HIGH",
+      "type": "declared_contradiction",
+      "detail": {
+        "a": "DEF-20260412-006",
+        "b": "DEF-20260415-009",
+        "a_summary": "时区遗漏：服务端时间与客户端偏移导致每日任务错配",
+        "b_summary": "（疑似矛盾）建议统一用 LocalDateTime 简化时间处理"
+      }
+    },
+    {
+      "priority": "HIGH",
+      "type": "integrity_issue",
+      "detail": {
+        "id": "DEF-20260410-001",
+        "field": "references",
+        "dangling": "DEF-20260410-003"
+      }
+    }
+  ]
+}

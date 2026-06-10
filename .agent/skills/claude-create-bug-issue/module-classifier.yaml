@@ -1,0 +1,352 @@
+# 模块分类配置 — Bug Issue 自动归类
+# 用途：为 create-bug-issue Skill 提供模块/关键词/API/代码路径的映射
+# 更新时机：PRD 新增模块、代码目录重构、API 端点变更时同步更新
+
+github:
+  owner: kkmh-org
+  repo: Sway
+
+labels:
+  side_map:
+    客户端: "side:client"
+    服务端: "side:server"
+    前端: "side:frontend"
+  priority_map:
+    P0: "priority:P0"
+    P1: "priority:P1"
+    P2: "priority:P2"
+  label_colors:
+    bug: "d73a4a"
+    "side:client": "c5def5"
+    "side:server": "c5def5"
+    "side:frontend": "c5def5"
+    "priority:P0": "b60205"
+    "priority:P1": "fbca04"
+    "priority:P2": "0e8a16"
+    module_default: "e4e669"
+    platform_default: "d4c5f9"
+
+modules:
+  P001-首页:
+    label: "module:home"
+    keywords: [首页, 推荐流, feed, 上滑, 下滑, 沉浸, 推荐, 首页播放]
+    apis:
+      - { id: API001, path: "GET /api/v1/home/feed", trigger: "页面加载/上滑分页" }
+      - { id: API030, path: "POST /api/v1/feed/action", trigger: "推荐流行为上报" }
+    features:
+      - 全屏推荐流加载与展示
+      - 上下滑动切换漫剧
+      - 左滑面板入口
+      - 右侧互动区(收藏/评论/点赞/分享)
+      - 搜索入口
+      - 续播入口与底部观看按钮
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/consumption/controller/FeedController.java
+        service: backend/src/main/java/com/sway/backend/consumption/service/impl/FeedServiceImpl.java
+      recommend:
+        controller: recommend/src/main/java/com/manju/recommend/interfaces/controller/FeedController.java
+        service: recommend/src/main/java/com/manju/recommend/application/service/RecommendFeedApplicationService.java
+      ios:
+        view: ios/AIManju/Sources/Features/Home/HomeView.swift
+        viewmodel: ios/AIManju/Sources/Features/Home/HomeViewModel.swift
+      android:
+        screen: android/app/src/main/kotlin/com/aimanju/ui/home/HomeScreen.kt
+        viewmodel: android/app/src/main/kotlin/com/aimanju/viewmodel/ViewModels.kt
+
+  P002-剧场:
+    label: "module:theatre"
+    keywords: [剧场, 分类, 找剧, 标签, 双列, 网格, 爆剧, 新剧]
+    apis:
+      - { id: API002, path: "GET /api/v1/theatre/list", trigger: "分类内容加载" }
+      - { id: API031, path: "GET /api/v1/theatre/categories", trigger: "页面加载" }
+    features: [分类标签栏展示, 双列网格漫剧卡片, 爆剧/新剧标签, 热播榜入口, 分页加载更多]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/content/controller/TheatreController.java
+        service: backend/src/main/java/com/sway/backend/content/service/impl/TheatreServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Theatre/TheatreView.swift
+        viewmodel: ios/AIManju/Sources/Features/Theatre/TheatreViewModel.swift
+
+  P003-我的:
+    label: "module:profile"
+    keywords: [我的, 个人中心, 头像, 昵称, 历史, 收藏, 点赞, 编辑模式]
+    apis:
+      - { id: API033, path: "GET /api/v1/user/profile", trigger: "页面加载" }
+      - { id: API016, path: "GET /api/v1/user/history", trigger: "Tab切换" }
+      - { id: API017, path: "GET /api/v1/user/favorites", trigger: "Tab切换" }
+      - { id: API018, path: "GET /api/v1/user/likes", trigger: "Tab切换" }
+      - { id: API019, path: "DELETE /api/v1/user/records", trigger: "编辑模式删除" }
+    features: [头像与昵称展示, 历史/收藏/点赞Tab切换, 列表筛选与编辑模式, 已下架作品遮罩, 设置入口]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/identity/controller/UserController.java
+        service: backend/src/main/java/com/sway/backend/identity/service/impl/UserServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Profile/ProfileView.swift
+        viewmodel: ios/AIManju/Sources/Features/Profile/ProfileViewModel.swift
+      android:
+        screen: android/app/src/main/kotlin/com/aimanju/ui/profile/ProfileScreen.kt
+
+  P004-作品播放页:
+    label: "module:play"
+    keywords: [播放, 视频, 选集, 倍速, 进度, 续播, 连播, 播放页, 切集]
+    apis:
+      - { id: API004, path: "GET /api/v1/drama/detail", trigger: "页面加载" }
+      - { id: API005, path: "GET /api/v1/play/url", trigger: "播放/切集" }
+      - { id: API006, path: "POST /api/v1/play/progress", trigger: "进度上报" }
+      - { id: API007, path: "GET /api/v1/drama/episodes", trigger: "选集加载" }
+      - { id: API032, path: "POST /api/v1/play/heartbeat", trigger: "定时心跳" }
+    features: [全屏视频播放, 顶栏与选集入口, 同剧上下滑切集, 互动区(收藏/评论/点赞/分享), 续播/完播与自动连播]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/consumption/controller/PlayController.java
+        service: backend/src/main/java/com/sway/backend/consumption/service/impl/PlayServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Player/PlayerView.swift
+        viewmodel: ios/AIManju/Sources/Features/Player/PlayerViewModel.swift
+      android:
+        screen: android/app/src/main/kotlin/com/aimanju/ui/player/PlayerScreen.kt
+        viewmodel: android/app/src/main/kotlin/com/aimanju/viewmodel/ViewModels.kt
+
+  P005-搜索页:
+    label: "module:search"
+    keywords: [搜索, 搜索历史, 热搜, 联想, 搜索结果, 关键词]
+    apis:
+      - { id: API003, path: "GET /api/v1/search/result", trigger: "搜索提交" }
+      - { id: API038, path: "GET /api/v1/search/suggest", trigger: "输入联想" }
+      - { id: API024, path: "GET /api/v1/rank/search/top", trigger: "页面加载" }
+    features: [搜索历史展示与清除, 热搜榜(前6), 输入联想, 搜索结果列表, 空状态]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/content/controller/SearchController.java
+        service: backend/src/main/java/com/sway/backend/content/service/impl/SearchServiceImpl.java
+      recommend:
+        controller: recommend/src/main/java/com/manju/recommend/interfaces/controller/SearchHotChartController.java
+        service: recommend/src/main/java/com/manju/recommend/application/service/SearchHotChartApplicationService.java
+      ios:
+        view: ios/AIManju/Sources/Features/Search/SearchView.swift
+        viewmodel: ios/AIManju/Sources/Features/Search/SearchViewModel.swift
+      android:
+        screen: android/app/src/main/kotlin/com/aimanju/ui/search/SearchScreen.kt
+        viewmodel: android/app/src/main/kotlin/com/aimanju/viewmodel/ViewModels.kt
+
+  P006-作品详情页:
+    label: "module:drama-detail"
+    keywords: [详情, 作品详情, 简介, 剧评入口, 播放按钮]
+    apis:
+      - { id: API004, path: "GET /api/v1/drama/detail", trigger: "页面加载" }
+      - { id: API007, path: "GET /api/v1/drama/episodes", trigger: "选集列表" }
+    features: [信息区(封面/标题/标签/简介), 剧评入口与评分, 收藏与播放/续播按钮, 下架态展示]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/content/controller/DramaController.java
+        service: backend/src/main/java/com/sway/backend/content/service/impl/DramaServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Detail/DramaDetailView.swift
+        viewmodel: ios/AIManju/Sources/Features/Detail/DramaDetailViewModel.swift
+
+  P007-选集弹窗:
+    label: "module:episode-select"
+    keywords: [选集, 选集弹窗, 集数, 分页选集, 当前集高亮]
+    apis:
+      - { id: API007, path: "GET /api/v1/drama/episodes", trigger: "弹窗打开" }
+    features: [简介/选集Tab切换, 分页选集网格, 当前集高亮标记]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/content/controller/DramaController.java
+        service: backend/src/main/java/com/sway/backend/content/service/impl/DramaServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Player/EpisodeSelectorView.swift
+        viewmodel: ios/AIManju/Sources/Features/Player/PlayerViewModel.swift
+      android:
+        screen: android/app/src/main/kotlin/com/aimanju/ui/player/PlayerScreen.kt
+
+  P008-内容简介与评论展开:
+    label: "module:content-sheet"
+    keywords: [简介展开, 全简介, 评论列表, 热门评论]
+    apis:
+      - { id: API009, path: "GET /api/v1/comment/list", trigger: "展开时加载" }
+      - { id: API004, path: "GET /api/v1/drama/detail", trigger: "简介数据" }
+    features: [完整简介展示, 评论列表与热门评论, 评论输入栏]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/interaction/controller/CommentController.java
+        service: backend/src/main/java/com/sway/backend/interaction/service/impl/CommentServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Home/ContentSheetView.swift
+        viewmodel: ios/AIManju/Sources/Features/Home/HomeViewModel.swift
+
+  P009-热播榜:
+    label: "module:rank"
+    keywords: [热播榜, 榜单, 排行, TOP, 热度]
+    apis:
+      - { id: API023, path: "GET /api/v1/rank/hot/top10", trigger: "页面加载" }
+    features: [TOP榜单列表展示, 跳转详情页, 续播入口]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/rank/controller/RankController.java
+        service: backend/src/main/java/com/sway/backend/rank/service/impl/RankServiceImpl.java
+      recommend:
+        controller: recommend/src/main/java/com/manju/recommend/interfaces/controller/HotChartController.java
+        service: recommend/src/main/java/com/manju/recommend/application/service/HotChartApplicationService.java
+      ios:
+        view: ios/AIManju/Sources/Features/Rank/HotRankView.swift
+        viewmodel: ios/AIManju/Sources/Features/Rank/HotRankViewModel.swift
+
+  P010-用户剧评页:
+    label: "module:review"
+    keywords: [剧评, 评价, 回复, 投诉, 评分]
+    apis:
+      - { id: API026, path: "GET /api/v1/review/list", trigger: "页面加载" }
+      - { id: API014, path: "POST /api/v1/review/submit", trigger: "提交评价" }
+      - { id: API027, path: "POST /api/v1/report/submit", trigger: "投诉举报" }
+    features: [剧评列表与排序, 回复功能, 投诉/举报, 参与评价]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/interaction/controller/ReviewController.java
+        service: backend/src/main/java/com/sway/backend/interaction/service/impl/ReviewServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Detail/ReviewListView.swift
+
+  P011-我的消息:
+    label: "module:message"
+    keywords: [消息, 通知, 系统通知, 更新通知, 互动消息, 已读, 红点, 未读]
+    apis:
+      - { id: API012, path: "GET /api/v1/message/list", trigger: "页面加载" }
+      - { id: API025, path: "POST /api/v1/message/read", trigger: "标记已读" }
+      - { id: API029, path: "GET /api/v1/message/unread-count", trigger: "面板加载" }
+    features: [系统通知列表, 作品更新通知, 互动消息, 已读状态与红点]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/messaging/controller/MessageController.java
+        service: backend/src/main/java/com/sway/backend/messaging/service/impl/MessageServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Messages/MessagesView.swift
+        viewmodel: ios/AIManju/Sources/Features/Messages/MessagesViewModel.swift
+
+  P012-首页左滑面板:
+    label: "module:sidebar"
+    keywords: [左滑, 面板, 侧边栏, 小窗, 后台播放, 字体, 缓存, 退出登录]
+    apis: []
+    features: [用户摘要信息, 消息卡片与红点, 后台播放/小窗/字体/缓存/反馈/退出登录]
+    code_paths:
+      ios:
+        view: ios/AIManju/Sources/Features/Home/SidePanelView.swift
+        viewmodel: ios/AIManju/Sources/Features/Home/HomeViewModel.swift
+
+  P013-设置页:
+    label: "module:settings"
+    keywords: [设置, 手机号, 协议, 青少年模式, 清除缓存]
+    apis:
+      - { id: API034, path: "GET /api/v1/user/settings", trigger: "页面加载" }
+      - { id: API034, path: "PUT /api/v1/user/settings", trigger: "设置变更" }
+    features: [手机号展示, 协议与清单链接, 青少年模式开关, 反馈与帮助入口]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/identity/controller/UserController.java
+        service: backend/src/main/java/com/sway/backend/identity/service/impl/UserServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Settings/SettingsView.swift
+        viewmodel: ios/AIManju/Sources/Features/Settings/SettingsViewModel.swift
+
+  P014-用户信息编辑:
+    label: "module:edit-profile"
+    keywords: [编辑, 头像上传, 昵称编辑, 保存资料]
+    apis:
+      - { id: API015, path: "PUT /api/v1/user/profile", trigger: "保存" }
+      - { id: API028, path: "POST /api/v1/user/avatar", trigger: "头像上传" }
+    features: [头像选择与上传, 昵称编辑, 保存操作]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/identity/controller/UserController.java
+        service: backend/src/main/java/com/sway/backend/identity/service/impl/UserServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Profile/EditProfileView.swift
+        viewmodel: ios/AIManju/Sources/Features/Profile/ProfileViewModel.swift
+
+  P015-评论半屏弹窗:
+    label: "module:comment"
+    keywords: [评论, 评论弹窗, 回复, 发评论, 表情, 评论排序]
+    apis:
+      - { id: API009, path: "GET /api/v1/comment/list", trigger: "弹窗打开" }
+      - { id: API020, path: "POST /api/v1/comment/publish", trigger: "发布评论" }
+      - { id: API037, path: "POST /api/v1/comment/delete", trigger: "删除评论" }
+    features: [评论排序(最新/最热), 评论列表与回复, 输入与表情, 发布/删除评论]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/interaction/controller/CommentController.java
+        service: backend/src/main/java/com/sway/backend/interaction/service/impl/CommentServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Home/CommentSheetView.swift
+        viewmodel: ios/AIManju/Sources/Features/Home/HomeViewModel.swift
+
+  P016-登录注册页:
+    label: "module:auth"
+    keywords: [登录, 注册, 验证码, 手机号, 隐私协议, 鉴权]
+    apis:
+      - { id: API022, path: "POST /api/v1/auth/sms", trigger: "发送验证码" }
+      - { id: API021, path: "POST /api/v1/auth/login", trigger: "登录/注册" }
+    features: [手机号输入, 验证码获取与输入, 隐私协议勾选, 登录后回跳与数据合并]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/identity/controller/AuthController.java
+        service: backend/src/main/java/com/sway/backend/identity/service/impl/UserServiceImpl.java
+      ios:
+        view: ios/AIManju/Sources/Features/Auth/PhoneInputView.swift
+        viewmodel: ios/AIManju/Sources/Features/Auth/AuthViewModel.swift
+      android:
+        screen: android/app/src/main/kotlin/com/aimanju/ui/auth/AuthScreen.kt
+        viewmodel: android/app/src/main/kotlin/com/aimanju/viewmodel/ViewModels.kt
+
+  P017-反馈与帮助页:
+    label: "module:feedback"
+    keywords: [反馈, 帮助, 意见反馈, 问题反馈]
+    apis:
+      - { id: API036, path: "POST /api/v1/feedback", trigger: "提交反馈" }
+    features: [反馈输入与提交, FAQ入口]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/support/controller/FeedbackController.java
+        service: backend/src/main/java/com/sway/backend/support/service/impl/FeedbackServiceImpl.java
+
+  P018-FAQ页:
+    label: "module:faq"
+    keywords: [FAQ, 常见问题, 帮助文档]
+    apis:
+      - { id: API035, path: "GET /api/v1/faq", trigger: "页面加载" }
+    features: [FAQ列表展示, 与反馈页关联]
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/support/controller/FaqController.java
+        service: backend/src/main/java/com/sway/backend/support/service/impl/FaqServiceImpl.java
+
+shared_components:
+  favorite:
+    label: "module:interaction"
+    keywords: [收藏]
+    apis:
+      - { id: API008, path: "POST /api/v1/favorite/toggle", trigger: "点击收藏" }
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/interaction/controller/FavoriteController.java
+        service: backend/src/main/java/com/sway/backend/interaction/service/impl/FavoriteServiceImpl.java
+  like:
+    label: "module:interaction"
+    keywords: [点赞]
+    apis:
+      - { id: API010, path: "POST /api/v1/like/toggle", trigger: "点击点赞" }
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/interaction/controller/LikeController.java
+        service: backend/src/main/java/com/sway/backend/interaction/service/impl/LikeServiceImpl.java
+  share:
+    label: "module:interaction"
+    keywords: [分享]
+    apis:
+      - { id: API011, path: "POST /api/v1/share/report", trigger: "分享上报" }
+    code_paths:
+      backend:
+        controller: backend/src/main/java/com/sway/backend/interaction/controller/ShareController.java
+        service: backend/src/main/java/com/sway/backend/interaction/service/impl/ShareServiceImpl.java

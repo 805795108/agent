@@ -1,0 +1,58 @@
+{
+  "version": "1.0",
+  "lastUpdated": "2026-06-09T11:06:20.181854Z",
+  "user": {
+    "workContext": {
+      "summary": "",
+      "updatedAt": ""
+    },
+    "personalContext": {
+      "summary": "User communicates in Chinese.",
+      "updatedAt": "2026-06-09T11:06:20.180762Z"
+    },
+    "topOfMind": {
+      "summary": "User is currently interested in developing a Python web crawler, specifically requesting assistance to scrape Baidu (www.baidu.com). The user asked about the assistant's coding capabilities, particularly in Python, and then requested a web crawler for Baidu. This indicates a current focus on web scraping and data extraction tasks. The user may also be exploring the assistant's ability to generate and execute code.",
+      "updatedAt": "2026-06-09T11:06:20.180762Z"
+    }
+  },
+  "history": {
+    "recentMonths": {
+      "summary": "",
+      "updatedAt": ""
+    },
+    "earlierContext": {
+      "summary": "",
+      "updatedAt": ""
+    },
+    "longTermBackground": {
+      "summary": "",
+      "updatedAt": ""
+    }
+  },
+  "facts": [
+    {
+      "id": "fact_63e67edd",
+      "content": "User requested to write a Python web crawler for Baidu (www.baidu.com).",
+      "category": "goal",
+      "confidence": 0.95,
+      "createdAt": "2026-06-09T11:06:20.180762Z",
+      "source": "fb19346a-b9d7-4bc0-b5c5-937c42dd4145"
+    },
+    {
+      "id": "fact_62131d2e",
+      "content": "User is interested in web scraping and data extraction.",
+      "category": "goal",
+      "confidence": 0.8,
+      "createdAt": "2026-06-09T11:06:20.180762Z",
+      "source": "fb19346a-b9d7-4bc0-b5c5-937c42dd4145"
+    },
+    {
+      "id": "fact_7d003716",
+      "content": "User communicates in Chinese.",
+      "category": "context",
+      "confidence": 1.0,
+      "createdAt": "2026-06-09T11:06:20.180762Z",
+      "source": "fb19346a-b9d7-4bc0-b5c5-937c42dd4145"
+    }
+  ]
+}

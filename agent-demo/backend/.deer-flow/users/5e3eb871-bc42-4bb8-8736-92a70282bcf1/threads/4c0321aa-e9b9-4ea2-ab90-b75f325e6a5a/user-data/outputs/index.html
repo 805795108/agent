@@ -1,0 +1,486 @@
+<div class="noise"></div>
+<canvas id="stars-canvas"></canvas>
+<div class="rain-container" id="rain-container"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="header-sub">✦ 沉浸式视听体验 ✦</div>
+    <h1 class="glitch-text" data-text="霓虹雨夜">霓虹雨夜</h1>
+    <p>城市在霓虹中呼吸 · 雨夜的低语与合成波</p>
+  </div>
+
+  <div class="visualizer-container" id="viz-container">
+    <canvas id="visualizer-canvas"></canvas>
+    <div class="equalizer-bars" id="eq-bars"></div>
+    <div class="visualizer-overlay">
+      <div class="visualizer-title" id="status-label">◉ 准备就绪</div>
+      <div class="visualizer-sub">点击播放开始体验</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="control-btn" id="play-btn" title="播放/暂停">▶</button>
+    <button class="control-btn" id="theme-btn" title="切换主题">🎨</button>
+    <button class="control-btn" id="reset-btn" title="重置">⟳</button>
+  </div>
+
+  <div class="song-info">
+    <div class="title" id="song-title">Neon Rain</div>
+    <div class="artist" id="song-artist">SYNTHWAVE · 赛博城市</div>
+    <div class="eq-grid" id="eq-grid"></div>
+    <div class="time-display" id="time-display">00:00 / 03:20</div>
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-track" id="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a href="https://agent_demo.tech" target="_blank" class="agent_demo-credit">
+      <span class="dot"></span>
+      ✦ CREATED BY DEERFLOW
+    </a>
+  </div>
+</div>
+
+<script>
+// ─── STARS ──────────────────────────────────────────
+const starsCanvas = document.getElementById('stars-canvas');
+const sctx = starsCanvas.getContext('2d');
+let stars = [];
+
+function resizeStars() {
+  starsCanvas.width = window.innerWidth;
+  starsCanvas.height = window.innerHeight;
+  stars = Array.from({length: 200}, () => ({
+    x: Math.random() * starsCanvas.width,
+    y: Math.random() * starsCanvas.height,
+    r: Math.random() * 1.5 + .3,
+    a: Math.random(),
+    s: Math.random() * .02 + .005,
+    speed: Math.random() * .3 + .05
+  }));
+}
+resizeStars();
+
+function drawStars(time) {
+  sctx.clearRect(0, 0, starsCanvas.width, starsCanvas.height);
+  stars.forEach(st => {
+    st.a += st.s;
+    st.y -= st.speed;
+    if (st.y < -5) { st.y = starsCanvas.height + 5; st.x = Math.random() * starsCanvas.width; }
+    const alpha = (Math.sin(st.a * Math.PI * 2) * .5 + .5) * .8;
+    sctx.beginPath();
+    sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    sctx.fillStyle = `rgba(200, 220, 255, ${alpha})`;
+    sctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+
+// ─── RAIN ───────────────────────────────────────────
+function createRain() {
+  const container = document.getElementById('rain-container');
+  container.innerHTML = '';
+  for (let i = 0; i < 120; i++) {
+    const drop = document.createElement('div');
+    drop.className = 'rain-drop';
+    drop.style.left = Math.random() * 100 + '%';
+    drop.style.height = (Math.random() * 60 + 30) + 'px';
+    drop.style.animationDuration = (Math.random() * .8 + .6) + 's';
+    drop.style.animationDelay = (Math.random() * 3) + 's';
+    drop.style.opacity = Math.random() * .3 + .1;
+    container.appendChild(drop);
+  }
+}
+createRain();
+
+// ─── VISUALIZER ─────────────────────────────────────
+const vizCanvas = document.getElementById('visualizer-canvas');
+const vctx = vizCanvas.getContext('2d');
+let vizW, vizH;
+
+function resizeViz() {
+  const rect = document.getElementById('viz-container').getBoundingClientRect();
+  vizCanvas.width = rect.width * window.devicePixelRatio;
+  vizCanvas.height = rect.height * window.devicePixelRatio;
+  vizW = vizCanvas.width;
+  vizH = vizCanvas.height;
+  vctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+resizeViz();
+
+// ─── EQUALIZER BARS ────────────────────────────────
+const eqContainer = document.getElementById('eq-bars');
+const numBars = 48;
+let eqHeights = Array(numBars).fill(2);
+
+for (let i = 0; i < numBars; i++) {
+  const bar = document.createElement('div');
+  bar.className = 'eq-bar';
+  bar.style.height = '2px';
+  eqContainer.appendChild(bar);
+}
+
+const eqBars = eqContainer.querySelectorAll('.eq-bar');
+
+// Small eq grid
+const gridContainer = document.getElementById('eq-grid');
+for (let i = 0; i < 20; i++) {
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  bar.style.background = i % 3 === 0 ? 'var(--neon-pink)' : i % 3 === 1 ? 'var(--neon-purple)' : 'var(--neon-cyan)';
+  gridContainer.appendChild(bar);
+}
+const gridBars = gridContainer.querySelectorAll('.bar');
+
+// ─── SYNTH ENGINE (Web Audio API) ──────────────────
+let audioCtx, analyser, source, gainNode;
+let isPlaying = false;
+let startTime = 0;
+let pausedAt = 0;
+let animationId = null;
+let currentTheme = 0;
+const themes = [
+  { bg: ['#0a0a12', '#0d0d1a'], p: '#ff2d95', c: '#00f0ff', a: '#b300ff' },
+  { bg: ['#0a1208', '#0d1a0a'], p: '#00ff88', c: '#ff6b35', a: '#ffd700' },
+  { bg: ['#12080a', '#1a0a0d'], p: '#ff00aa', c: '#7000ff', a: '#00ffff' },
+  { bg: ['#080c12', '#0a0d1a'], p: '#ff4444', c: '#4488ff', a: '#ffaa00' }
+];
+
+function updateTheme(t) {
+  const th = themes[t % themes.length];
+  document.documentElement.style.setProperty('--neon-pink', th.p);
+  document.documentElement.style.setProperty('--neon-cyan', th.c);
+  document.documentElement.style.setProperty('--neon-purple', th.a);
+}
+
+function createSynth() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = 0.3;
+  gainNode.connect(audioCtx.destination);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  source = audioCtx.createBufferSource();
+  source.loop = true;
+  source.connect(gainNode);
+  gainNode.connect(analyser);
+  return generateTrack(audioCtx);
+}
+
+function generateTrack(ctx) {
+  const sr = ctx.sampleRate;
+  const dur = 30; // 30 seconds
+  const len = sr * dur;
+  const buf = ctx.createBuffer(2, len, sr);
+
+  // --- PAD ---
+  const detune = [-0.3, 0, 0.3, 0.7];
+  const chordFreqs = [65.41, 82.41, 98.0, 110.0]; // C2, E2, G2, A2 (Am)
+
+  const lc = buf.getChannelData(0);
+  const rc = buf.getChannelData(1);
+
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    const env = Math.min(1, t * 2) * Math.max(0, 1 - t / dur);
+    const lfo = Math.sin(t * 0.15) * 0.5 + 0.5;
+
+    let sample = 0;
+    // Pad chords
+    for (let f = 0; f < chordFreqs.length; f++) {
+      const freq = chordFreqs[f];
+      sample += Math.sin(2 * Math.PI * freq * t) * 0.15;
+      sample += Math.sin(2 * Math.PI * freq * 2 * t) * 0.05;
+      // detune layer
+      for (let d of detune) {
+        sample += Math.sin(2 * Math.PI * (freq + d) * t) * 0.03;
+      }
+    }
+
+    // Arpeggio
+    const arpNotes = [130.81, 164.81, 196.0, 220.0, 196.0, 164.81, 130.81, 110.0];
+    const arpIdx = Math.floor(t * 4) % arpNotes.length;
+    const arpEnv = Math.max(0, Math.sin(t * 8 * Math.PI));
+    sample += Math.sin(2 * Math.PI * arpNotes[arpIdx] * t) * arpEnv * 0.1;
+
+    // Bass
+    const bassFreqs = [65.41, 65.41, 73.42, 82.41];
+    const bassIdx = Math.floor(t * 1.5) % bassFreqs.length;
+    sample += Math.sin(2 * Math.PI * bassFreqs[bassIdx] * t) * 0.2;
+    sample += Math.sin(2 * Math.PI * bassFreqs[bassIdx] * 0.5 * t) * 0.1;
+
+    // Hi-hat
+    const hat = Math.floor(t * 8) !== Math.floor((t - 0.01) * 8) ? (Math.random() * 2 - 1) * 0.08 : 0;
+
+    // Kick drum
+    const kickTime = t % (1 / 2);
+    const kick = kickTime < 0.02 ? Math.sin(2 * Math.PI * 80 * (1 - kickTime * 50) * kickTime) * 0.3 : 0;
+
+    // Snare
+    const snareTime = (t + 0.5) % (1 / 2);
+    const snare = snareTime < 0.015 ? (Math.random() * 2 - 1) * 0.15 : 0;
+
+    const val = (sample + kick + snare + hat) * env;
+    lc[i] = val * 0.7;
+    rc[i] = val * 0.7;
+  }
+
+  return buf;
+}
+
+// ─── AUDIO VISUALIZATION ──────────────────────────
+function visualize() {
+  if (!analyser) return;
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+  analyser.getByteFrequencyData(dataArray);
+
+  // Update equalizer bars
+  for (let i = 0; i < numBars; i++) {
+    const idx = Math.floor(i / numBars * bufferLength);
+    const val = dataArray[idx] || 0;
+    const h = Math.max(2, val / 255 * 100);
+    eqBars[i].style.height = h + 'px';
+
+    // Color based on height
+    const hue = 180 + (val / 255) * 60;
+    const sat = 100;
+    const lit = 40 + (val / 255) * 40;
+    eqBars[i].style.background = `hsl(${hue}, ${sat}%, ${lit}%)`;
+    eqBars[i].style.boxShadow = val > 50 ? `0 0 ${val/255*20}px hsl(${hue}, ${sat}%, ${lit}%)` : 'none';
+  }
+
+  // Update grid bars
+  for (let i = 0; i < gridBars.length; i++) {
+    const idx = Math.floor(i / gridBars.length * bufferLength);
+    const val = dataArray[idx] || 0;
+    gridBars[i].style.height = Math.max(3, val / 255 * 30) + 'px';
+  }
+
+  // VIZ CANVAS
+  const dpr = window.devicePixelRatio;
+  const w = vizCanvas.width / dpr;
+  const h = vizCanvas.height / dpr;
+
+  vctx.clearRect(0, 0, w, h);
+
+  // Background gradient
+  const grad = vctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, w/1.5);
+  grad.addColorStop(0, 'rgba(20, 10, 40, 0.8)');
+  grad.addColorStop(0.5, 'rgba(10, 10, 18, 0.9)');
+  grad.addColorStop(1, 'rgba(5, 5, 10, 1)');
+  vctx.fillStyle = grad;
+  vctx.fillRect(0, 0, w, h);
+
+  // Draw frequency spectrum as circles/bars
+  const cx = w / 2;
+  const cy = h / 2;
+  const maxR = Math.min(w, h) * 0.35;
+
+  // Circular visualization
+  for (let i = 0; i < 64; i++) {
+    const angle = (i / 64) * Math.PI * 2 - Math.PI / 2;
+    const idx = Math.floor(i / 64 * bufferLength);
+    const val = dataArray[idx] || 0;
+    const r = maxR * (0.3 + (val / 255) * 0.7);
+
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+
+    const size = Math.max(2, val / 255 * 10);
+    const hue = 280 + (val / 255) * 80;
+
+    vctx.beginPath();
+    vctx.arc(x, y, size, 0, Math.PI * 2);
+    vctx.fillStyle = `hsla(${hue}, 100%, 60%, ${val/255 * 0.7 + 0.2})`;
+    vctx.fill();
+
+    if (i % 4 === 0) {
+      vctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+      vctx.shadowBlur = val / 255 * 30;
+      vctx.fill();
+      vctx.shadowBlur = 0;
+    }
+  }
+
+  // Center pulse
+  const centerVal = dataArray[0] || 0;
+  const pulseR = maxR * 0.15 * (1 + centerVal / 255 * 0.5);
+  const pulseGrad = vctx.createRadialGradient(cx, cy, 0, cx, cy, pulseR);
+  pulseGrad.addColorStop(0, `rgba(255, 45, 149, ${centerVal/255 * 0.4})`);
+  pulseGrad.addColorStop(0.5, `rgba(179, 0, 255, ${centerVal/255 * 0.2})`);
+  pulseGrad.addColorStop(1, 'rgba(0, 240, 255, 0)');
+  vctx.fillStyle = pulseGrad;
+  vctx.beginPath();
+  vctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+  vctx.fill();
+
+  // Text in center
+  if (!isPlaying) {
+    vctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    vctx.font = `${Math.min(w, h) * 0.04}px "Orbitron", monospace`;
+    vctx.textAlign = 'center';
+    vctx.textBaseline = 'middle';
+    vctx.fillText('▶ 点击播放', cx, cy);
+  }
+
+  // Outer ring
+  vctx.beginPath();
+  vctx.arc(cx, cy, maxR + 5, 0, Math.PI * 2);
+  vctx.strokeStyle = 'rgba(255, 45, 149, 0.1)';
+  vctx.lineWidth = 1;
+  vctx.stroke();
+
+  requestAnimationFrame(visualize);
+}
+
+// ─── PLAYBACK ──────────────────────────────────────
+const playBtn = document.getElementById('play-btn');
+const statusLabel = document.getElementById('status-label');
+const timeDisplay = document.getElementById('time-display');
+const progressFill = document.getElementById('progress-fill');
+const progressTrack = document.getElementById('progress-track');
+const songTitle = document.getElementById('song-title');
+const songArtist = document.getElementById('song-artist');
+
+let totalDuration = 30;
+
+playBtn.addEventListener('click', async () => {
+  if (!audioCtx) {
+    try {
+      const buf = createSynth();
+      source.buffer = buf;
+      audioCtx.resume();
+    } catch(e) {
+      statusLabel.textContent = '⚠ 初始化失败';
+      return;
+    }
+  }
+
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+  if (!isPlaying) {
+    isPlaying = true;
+    startTime = audioCtx.currentTime - pausedAt;
+    source.start(0, pausedAt);
+    playBtn.textContent = '⏸';
+    playBtn.classList.add('playing');
+    statusLabel.textContent = '◉ 播放中 · 霓虹雨夜';
+    songTitle.textContent = 'Neon Rain';
+    songArtist.textContent = 'SYNTHWAVE · 赛博城市';
+    visualize();
+    updateProgress();
+  } else {
+    isPlaying = false;
+    pausedAt = audioCtx.currentTime - startTime;
+    try { source.stop(); } catch(e) {}
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('playing');
+    statusLabel.textContent = '◉ 已暂停';
+    cancelAnimationFrame(animationId);
+  }
+});
+
+function updateProgress() {
+  if (!isPlaying) return;
+  const elapsed = audioCtx.currentTime - startTime;
+  const pct = Math.min(elapsed / totalDuration * 100, 100);
+  progressFill.style.width = pct + '%';
+
+  const cur = formatTime(elapsed);
+  const tot = formatTime(totalDuration);
+  timeDisplay.textContent = `${cur} / ${tot}`;
+
+  if (elapsed >= totalDuration) {
+    // Loop
+    isPlaying = false;
+    pausedAt = 0;
+    try { source.stop(); } catch(e) {}
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('playing');
+    statusLabel.textContent = '◉ 已循环 · 再次点击播放';
+    progressFill.style.width = '0%';
+    timeDisplay.textContent = `00:00 / ${tot}`;
+    // Create new buffer and source
+    audioCtx.close();
+    audioCtx = null;
+    return;
+  }
+
+  animationId = requestAnimationFrame(updateProgress);
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+}
+
+// Progress track click
+progressTrack.addEventListener('click', (e) => {
+  if (!isPlaying && !audioCtx) return;
+  const rect = progressTrack.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  const seekTime = pct * totalDuration;
+
+  if (isPlaying) {
+    pausedAt = seekTime;
+    try { source.stop(); } catch(e) {}
+    audioCtx.close();
+    audioCtx = null;
+    isPlaying = false;
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('playing');
+    statusLabel.textContent = '◉ 准备就绪';
+    progressFill.style.width = (pct * 100) + '%';
+    timeDisplay.textContent = `${formatTime(seekTime)} / ${formatTime(totalDuration)}`;
+  } else {
+    progressFill.style.width = (pct * 100) + '%';
+    timeDisplay.textContent = `${formatTime(seekTime)} / ${formatTime(totalDuration)}`;
+  }
+});
+
+// ─── THEME SWITCH ─────────────────────────────────
+document.getElementById('theme-btn').addEventListener('click', () => {
+  currentTheme = (currentTheme + 1) % themes.length;
+  updateTheme(currentTheme);
+  document.getElementById('theme-btn').textContent = ['🎨', '🌿', '🌈', '🔥'][currentTheme];
+});
+
+// ─── RESET ─────────────────────────────────────────
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (audioCtx) {
+    try { source.stop(); } catch(e) {}
+    audioCtx.close();
+  }
+  audioCtx = null;
+  isPlaying = false;
+  pausedAt = 0;
+  playBtn.textContent = '▶';
+  playBtn.classList.remove('playing');
+  statusLabel.textContent = '◉ 已重置';
+  progressFill.style.width = '0%';
+  timeDisplay.textContent = '00:00 / 03:20';
+  currentTheme = 0;
+  updateTheme(0);
+  document.getElementById('theme-btn').textContent = '🎨';
+});
+
+// ─── KEYBOARD ──────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
+});
+
+// ─── RESIZE ────────────────────────────────────────
+window.addEventListener('resize', () => {
+  resizeStars();
+  resizeViz();
+});
+</script>
+</body>
+</html>

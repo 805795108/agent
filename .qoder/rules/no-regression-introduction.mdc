@@ -1,0 +1,258 @@
+---
+description: 修 bug 时禁止引入新 bug 的硬约束。每一次 fix(...) commit 前必须执行的副作用扫描、scope 限制、自检清单、防回归红线测试规范。来源于 KKQA-69115 v2 → KKQA-69169 等"修一个 bug 引入新 bug"的真实代价沉淀。
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# 修 bug 不引入新 bug（No Regression Introduction）
+
+> **铁律**：一次 bug 修复的代价上限是「**未修复**」；不允许出现「修了 A 引入 B」。  
+> 引入新 bug 的修复 = **负价值修复**，比不修更糟（用户信任 + 测试同学回归成本 + 二次发版）。
+
+---
+
+## 1 · 适用范围
+
+**适用**：任何 `fix(...)` 类型的代码改动，含：
+- Jira / GitHub Issue 关联的 Bug 修复
+- 用户口头反馈触发的修复
+- code review / 自查发现的 hotfix
+- 重构 / 优化中**顺便**捎带的修复（最危险，scope 最容易膨胀）
+
+**不适用**：纯 `feat(...)` / `chore(...)` / `refactor(...)` —— 那些走自己的工作流。但如果 refactor 中**同时**修 bug，本规则仍然适用于那部分修 bug 的改动。
+
+---
+
+## 2 · Scope 最小化原则（最重要）
+
+### 2.1 改动 = 最小集合
+
+修 bug 的改动**必须**满足：
+
+```
+本次 commit 改动文件集 ⊆ {
+  根因所在文件,
+  根因引发症状的"最近"消费方（≤ 1 跳）,
+  对应的回归测试文件,
+  dev_context 落档,
+}
+```
+
+**禁止**在同一个 fix commit 里：
+- ❌ 顺手改无关函数命名 / 整理 imports / 重排代码块
+- ❌ 顺手清理"看着不爽"的旧代码（即使是死代码）
+- ❌ 顺手补"应该有但没有"的功能（那是 feat，另起 commit）
+- ❌ 顺手改其他文件的格式 / 缩进 / 注释（除非它们是根因）
+
+### 2.2 触发再 scope 检查的信号
+
+下列任一信号触发 → **停下，重新确认 scope**：
+
+- `git status` 显示的文件数 > 工单描述涉及的文件数 + 2（测试 + dev_context）
+- 改动行数 > 100 行（单纯逻辑修复极少需要 >100 行；大概率是顺手做了别的）
+- diff 跨越 3 个以上独立模块 / 目录
+- 自己心里有"既然来了就把这个也修了"的想法
+
+### 2.3 例外：根因要求大改
+
+少数情况根因确实需要跨多模块改动（如契约字段命名错误），此时：
+- 在 commit message **第一段**说明为什么必须大改
+- dev_context 里**单独章节**列出"为什么 scope 不是最小"
+
+---
+
+## 3 · 改动前的副作用扫描（Pre-Flight）
+
+### 3.1 强制扫描 6 项
+
+在动手改代码**之前**，对将要修改的每个 **API / 函数 / wxml 元素 / 配置常量** 做：
+
+```
+1) git grep '<symbol>' -- src 看所有调用方
+2) git grep '<symbol>' -- tests 看测试覆盖
+3) Read 调用方代码，标记"该调用方对此 API 的预期行为契约"
+4) 检查该 API 是否被其他模块通过 module.exports / props / event 暴露
+5) 检查该 API 是否有"隐式契约"（注释里写的、文档里写的、测试里隐含的）
+6) 检查"对外可观察行为"（事件 / 副作用 / 异步状态）会不会被改动影响
+```
+
+### 3.2 真机 / 框架特性盲区清单（mini-program 专属）
+
+下列改动**必须**真机回归 OR 加结构性红线测试，因为 jest 单测覆盖不到：
+
+| 改动类型 | 盲区 | 必须做的额外动作 |
+|---|---|---|
+| `bind:` ↔ `catch:` 切换 | 事件冒泡 / tap 合成机制 | 真机回归 + 加 wxml 静态契约红线（**KKQA-69169 教训**） |
+| `<map>` cover-view / 浮层 | 原生组件层级 | 真机 iOS+Android 双端回归 |
+| 生命周期 `onShow` / `onHide` | 切前后台 / 切页面边界 | 模拟切换的集成测试 |
+| 网络 `wx.request` / 拦截器 | token 刷新 / 401 重试 / clientId | 加超时 / 错误链路测试 |
+| Audio / Location / Compass 监听 | 资源泄漏 | 注册 ↔ 清理对账测试 |
+| 雪花 ID 字符串处理 | `Number(id)` 精度丢失 | 加大 ID 用例 |
+| popupQueue 优先级 / 互斥 | 多源 enqueue 抢跑 / dedup | popupQueue 状态机集成测试 |
+| 基础库 2.33+ 行为差异 | `background-image url()` 等严格化 | 真机回归（开发工具不暴露） |
+| `loginFailed` / `LOGIN_NOT_READY` toast 收口 | 同一异常多出口（拦截器 + catch + 被动触发） | grep 全仓 `showToast` + `LOGIN_NOT_READY`；行为测试覆盖被动路径（**KKQA-69208**） |
+| iOS `<map>` marker 锚定 / 点击绑定 | 进出 radar、tab 切换后 marker 层卡死 | 双次 flush 模式 + 真机 iOS 回归（**KKQA-69045/69187**） |
+| 太阳码 scene 冷启动 / reLaunch 循环 | `onLaunch` / `_handleSuncodeReentry` 时序 | app.js 集成测试 + 真机扫 offline 码（**KKQA-69222**） |
+| `onShow` 写接口（markSeen 等） | 默认 Tab 与切换 Tab 路径守卫不一致 | 双路径守卫 + 对照 `api-business-rules` 写入时机（**KKQA-69214**） |
+| 同券多弹窗 CTA 口径 | P005 vs P018 `displayStatus` / GPS 闸门分叉 | 组件级一致性测试（**KKQA-69206**） |
+| 模式内 `setInterval`（雷达 15s 气泡） | 卸载后泄漏 / mock 静止不刷新 | fake timers 单测 + onHide/onUnload 清理对账（**KKQA-69160**） |
+
+### 3.3 横向影响清单
+
+每次改动写完，回答 **5 个 W**：
+
+1. **What else** 调用了这个 API？（git grep 结果）
+2. **Who else** 在测试里依赖了这个行为？（grep 测试名）
+3. **What else** 走相同代码路径？（同一文件 / 同一组件的兄弟方法）
+4. **When else** 这段代码被触发？（生命周期 / 事件 / 定时器）
+5. **Where else** 用了相同模式？（搜同样的设计模式 / 反模式，类似 bug 可能也存在）
+
+---
+
+## 4 · 测试策略：行为测试 + 结构性红线
+
+### 4.1 行为测试（TDD RED → GREEN）
+
+按 `mp-fix-bug-ui-skill` Step 3-5：写失败的回归测试 → 修复 → 测试通过。
+
+### 4.2 结构性红线测试（防回归）
+
+某些根因 jest **行为单测无法覆盖**（真机事件 / 框架特性 / wxml 模式），必须用**静态源码契约测试**做永久护栏：
+
+```js
+// 例：tests/unit/components/fragment-card-tap-not-blocked-kkqa-69169.test.js
+const wxml = fs.readFileSync(WXML_PATH, 'utf8');
+expect(wxml).toMatch(/bind:?touchstart\s*=\s*"_onSheetTouchStart"/);
+expect(wxml).not.toMatch(/catch:?touchstart\s*=/);
+```
+
+适用场景：
+
+| 适用场景 | 红线断言对象 |
+|---|---|
+| wxml 事件绑定模式（catch / bind） | wxml 源码 |
+| 硬编码兜底文案下线（如 KKQA-69162） | js / wxml 源码 strip 注释后 |
+| 关键常量 / 枚举值 | const 声明字面量 |
+| 模块 export 契约 | module.exports 结构 |
+| 必须存在 / 必须不存在的代码模式 | 源码正则 |
+
+### 4.3 既有测试不能改语义
+
+修 bug 时若发现既有测试**失败**，**优先怀疑修复改动**而不是改测试：
+
+- ✅ 测试失败因「测试断言锁死了 bug 行为」（罕见）→ 改测试，注释说明根因
+- ✅ 测试失败因「测试本身依赖被改的内部实现」→ 改测试只到能通过的最小程度
+- ❌ 测试失败因「修复改动破坏了既有契约」→ **停下，重新设计修复方案**
+
+### 4.4 全套回归而非局部跑
+
+修复完成后，**必须**跑全套单测（`npx jest`），不能只跑改动文件相关。原因：
+
+- 改动可能间接影响其他 module（通过 import / event / 共享 util）
+- 全套跑本项目仅 5-9 秒，没有省略借口
+- 任何套件 fail 都要追根溯源，**不接受** "这个 fail 之前就有" 的回避（除非有明确链接证明且与本 commit 无关）
+
+---
+
+## 5 · Commit 前 Self-Review Checklist
+
+Commit 之前**逐条**回答（在脑子里 OR 写到 commit message 隐藏注释里）：
+
+```
+[ ] 1. 我改的代码 / 测试 / 文档，每一处都能说清"为什么必须改"
+[ ] 2. 没有"既然来了就顺手改"的部分（即使是改进，也另起 commit）
+[ ] 3. 全套单测 + lint 全绿（不只是改动相关）
+[ ] 4. 真机 / 框架特性盲区改动 → 已加结构性红线 OR 已真机回归
+[ ] 5. 既有测试改了的，每一处都注释了"为何旧断言不再适用"
+[ ] 6. 这次改动会不会让某个**没在工单里描述的**功能行为发生变化？
+       如果会 → 该功能必须有测试覆盖证明无 regression
+[ ] 7. dev_context 落档了「根因 + 修复 + 防回归测试 + 风险与待办」
+[ ] 8. commit message 不只写"修了 A"，还写了"为什么这么修 + scope 边界"
+```
+
+任何一条 ❌ → **停下，回到第 2 / 3 / 4 节**。
+
+---
+
+## 6 · 引入新 bug 后的应急处理
+
+如果 fix commit 已合并/上线后被发现引入新 bug（如 KKQA-69115 v2 → KKQA-69169）：
+
+### 6.1 立即止损
+
+1. **不要 hotfix on hotfix**：避免在引入 bug 的 commit 之上再叠一层"补丁的补丁"
+2. 优先评估 **revert** 原 commit（保留 dev_context 落档记录原 commit 信息）
+3. 如果 revert 不可行（已有依赖叠加）→ 用最小改动修复新 bug，不重新设计原方案
+
+### 6.2 强制反思与沉淀
+
+新 bug 修复完成后，dev_context 必须含：
+
+```markdown
+## 引入路径反思
+
+- **原 commit**：<hash> <subject>
+- **未捕获原因**：为什么原 commit 时的测试 / review 没拦住？
+  - 是行为测试覆盖不足？→ 加结构性红线
+  - 是真机盲区？→ 升级"盲区清单"
+  - 是 scope 膨胀？→ 反思 Pre-Flight 是否做了
+  - 是文档假设错误？→ 修正文档 + 加测试锁定真机行为
+- **类似风险面**：本类型 bug 还可能在哪些地方？做一次主动审计
+- **预防措施**：写到 dev_context + 同步到本 mdc 规则的 §3.2 表格
+```
+
+### 6.3 升级"盲区清单"
+
+每次"修 bug 引入 bug" 都是规则 §3.2 表格的一行新条目候选。新 bug 修复后必须：
+
+1. 评估是否要把本次的盲区类型加到 §3.2 表格
+2. 若加 → 在本 mdc 文件 §3.2 追加一行 + 在 commit 里说明
+
+---
+
+## 7 · 已有的负面案例库（持续更新）
+
+> 每一条都是真实"修 A 引 B"的代价，看清楚就少走一次弯路。
+
+| Bug A（修了的） | Bug B（引入的） | 根因类型 | 防回归措施 |
+|---|---|---|---|
+| KKQA-69115 v2 整 sheet 下滑关闭 | KKQA-69169 sheet 上所有 catchtap 失效（继续探索 / 商家卡 / 券 CTA） | 真机事件冒泡 / tap 合成（catch:touchstart + catch:touchend 阻断子 tap 合成）；jest 行为单测无法覆盖 | wxml 静态契约红线（fragment-card-tap-not-blocked-kkqa-69169.test.js）+ 升级 §3.2 真机盲区表「bind ↔ catch 切换」 |
+
+### 高价值 pattern 库（非「修 A 引 B」，但反复踩坑）
+
+| Pattern | 类型 | 沉淀位置 |
+|---|---|---|
+| KKQA-69208 三轮 toast 收口 | 多出口分散 | `auth-flow.mdc` §6 |
+| KKQA-69179 mock 旁路权限 | dev 工具污染生产逻辑 | `dev-mock.mdc` §5b |
+| KKQA-69200/69201 乐观 mark 残留 | 云端权威违反 | `cloud-authority.mdc` §2a |
+
+---
+
+## 8 · 与其他 skill / rule 的关系
+
+- 本规则是 **常驻硬约束**（alwaysApply: true）
+- `mp-fix-bug-ui-skill` Step 3 / 4 / 5 的展开实施细则在那里；本规则负责 **scope + self-check + 防回归** 的横切约束
+- `mp-issue-fix-skill` 关闭 issue 前必须确认本规则 §5 checklist 全过
+- `mp-bugfix-close-skill` Jira 评论模板里必须含「自测维度」证明本规则 §3.2 / §4.2 的相关动作已做
+- `dev-context.mdc` 里规定了 dev_context 字段，本规则 §6.2 是其在"引入新 bug"场景下的强化
+
+---
+
+## 速查卡（贴在心里）
+
+```
+修 bug 三问：
+  1. 我改的，能不能再小？      （scope）
+  2. 我改的，会不会动到别的？  （副作用）
+  3. 测试通了，真机 / 边界场景验证了吗？（盲区）
+
+修完三看：
+  1. git diff 看 scope 是否最小
+  2. git grep 看被改 API 调用方是否都覆盖
+  3. npx jest 看全套是否全绿（不只是改动相关）
+
+引入新 bug 三补：
+  1. revert 还是叠层修复，先评估
+  2. dev_context 写「引入路径反思」
+  3. 升级本规则 §3.2 / §7 表格
+```

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>流萤之夏 · Firefly Sanctuary</title>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #080c18;
+    overflow: hidden;
+    font-family: 'Noto Serif SC', 'Cormorant Garamond', serif;
+    cursor: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 1;
+  }
+
+  /* ── Cursor glow ── */
+  #cursor-glow {
+    position: fixed;
+    pointer-events: none;
+    z-index: 2;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,200,50,0.06) 0%, transparent 70%);
+    transform: translate(-50%, -50%);
+    transition: opacity 0.3s;
+  }
+
+  /* ── Overlay content ── */
+  .overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 3;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .poem {
+    text-align: center;
+    opacity: 0;
+    animation: poemFadeIn 4s ease-out 1.5s forwards;
+  }
+
+  .poem .line1 {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    color: rgba(255, 220, 150, 0.6);
+    letter-spacing: 0.15em;
+    text-shadow: 0 0 60px rgba(255, 200, 100, 0.15);
+    line-height: 1.6;
+  }
+
+  .poem .line2 {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(0.85rem, 1.8vw, 1.3rem);
+    color: rgba(255, 220, 180, 0.3);
+    font-weight: 300;
+    margin-top: 1rem;
+    letter-spacing: 0.3em;
+    font-style: italic;
+  }
+
+  @keyframes poemFadeIn {
+    0%   { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .poem-subtle {
+    opacity: 0;
+    animation: subtleFade 8s ease-out 6s forwards;
+  }
+
+  @keyframes subtleFade {
+    0%   { opacity: 1; }
+    100% { opacity: 0.15; }
+  }
+
+  .poem .poem-subtle {
+    animation: subtleFade 8s ease-out 6s forwards;
+  }
+
+  /* ── Click hint ── */
+  .hint {
+    position: fixed;
+    bottom: clamp(60px, 10vh, 120px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    color: rgba(255, 220, 180, 0.15);
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+    letter-spacing: 0.25em;
+    opacity: 0;
+    animation: hintFade 2s ease-out 5s forwards;
+  }
+
+  @keyframes hintFade {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(8px); }
+    100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* ── AgentDemo badge — tiny firefly icon ── */
+  .agent_demo-badge {
+    position: fixed;
+    bottom: 24px;
+    right: 28px;
+    z-index: 10;
+    pointer-events: auto;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    color: rgba(255, 220, 150, 0.2);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    transition: color 0.4s, text-shadow 0.4s;
+    font-style: italic;
+  }
+  .agent_demo-badge::before {
+    content: "✦ ";
+    font-size: 8px;
+    opacity: 0.5;
+  }
+  .agent_demo-badge:hover {
+    color: rgba(255, 220, 150, 0.55);
+    text-shadow: 0 0 20px rgba(255, 200, 100, 0.25);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .poem .line1 { font-size: clamp(1.6rem, 8vw, 2.8rem); }
+    .poem .line2 { font-size: clamp(0.65rem, 2.5vw, 0.9rem); }
+    .agent_demo-badge { bottom: 16px; right: 18px; font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="cursor-glow"></div>
+
+<div class="overlay">
+  <div class="poem">
+    <div class="line1">夏夜的秘密</div>
+    <div class="line2">都藏在流萤的光里</div>
+  </div>
+</div>
+
+<div class="hint">✦ 轻移光标 · 点击散星 ✦</div>
+
+<a href="https://agent_demo.tech" target="_blank" class="agent_demo-badge" title="Created by AgentDemo">AgentDemo</a>
+
+<script>
+  // ═══════════════════════════════════════════
+  //  FIREFLY SANCTUARY - Interactive Particle System
+  // ═══════════════════════════════════════════
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const cursorGlow = document.getElementById('cursor-glow');
+
+  let W, H;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // ── Mouse state ──
+  let mouse = { x: W / 2, y: H / 2, active: false, clickX: null, clickY: null, clickTime: 0 };
+
+  document.addEventListener('mousemove', e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+    cursorGlow.style.left = e.clientX + 'px';
+    cursorGlow.style.top = e.clientY + 'px';
+  });
+
+  document.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    mouse.x = t.clientX;
+    mouse.y = t.clientY;
+    mouse.active = true;
+  }, { passive: true });
+
+  document.addEventListener('click', e => {
+    mouse.clickX = e.clientX;
+    mouse.clickY = e.clientY;
+    mouse.clickTime = performance.now();
+    // Create burst of light
+    createBurst(e.clientX, e.clientY);
+  });
+
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    mouse.clickX = t.clientX;
+    mouse.clickY = t.clientY;
+    mouse.clickTime = performance.now();
+    createBurst(t.clientX, t.clientY);
+  }, { passive: true });
+
+  // ── Stars ──
+  const stars = [];
+  const STAR_COUNT = 200;
+
+  function initStars() {
+    stars.length = 0;
+    for (let i = 0; i < STAR_COUNT; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.7,
+        size: 0.4 + Math.random() * 1.2,
+        twinkle: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.3 + Math.random() * 0.7,
+        brightness: 0.3 + Math.random() * 0.7
+      });
+    }
+  }
+  initStars();
+  window.addEventListener('resize', initStars);
+
+  // ── Fireflies ──
+  const FIREFLY_COUNT = 220;
+  const fireflies = [];
+
+  class Firefly {
+    constructor() {
+      this.reset();
+    }
+
+    reset() {
+      this.x = Math.random() * W;
+      this.y = Math.random() * H;
+      this.vx = (Math.random() - 0.5) * 0.2;
+      this.vy = (Math.random() - 0.5) * 0.2;
+      this.size = 1 + Math.random() * 2.2;
+      this.baseGlow = 25 + Math.random() * 45;
+      this.phase = Math.random() * Math.PI * 2;
+      this.phaseSpeed = 0.015 + Math.random() * 0.025;
+      this.speed = 0.15 + Math.random() * 0.5;
+      this.hue = 32 + Math.random() * 38;  // 32-70: warm gold to amber
+      this.brightness = 0.5 + Math.random() * 0.5;
+      this.wanderAngle = Math.random() * Math.PI * 2;
+      this.wanderTimer = 0;
+      this.wanderSpeed = 0.008 + Math.random() * 0.015;
+      this.trail = [];
+      this.maxTrail = 12;
+      this.flashTimer = Math.random() * 200;
+      this.flashDuration = 0;
+      this.flashIntensity = 0;
+      // Unique personality
+      this.shyness = 0.5 + Math.random() * 0.5;  // how much they avoid cursor
+    }
+
+    update(mouseX, mouseY, time) {
+      // ── Wander ──
+      this.wanderTimer += this.wanderSpeed;
+      this.wanderAngle += Math.sin(this.wanderTimer * 1.7) * 0.08;
+
+      // ── Mouse interaction ──
+      let dx = mouseX - this.x;
+      let dy = mouseY - this.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist < 250 && dist > 0) {
+        const influence = (1 - dist / 250) * 0.04 * (1 - this.shyness * 0.5);
+        this.vx += (dx / dist) * influence;
+        this.vy += (dy / dist) * influence;
+
+        // If cursor is very close, fireflies gently avoid (shyness)
+        if (dist < 60) {
+          const avoid = (1 - dist / 60) * 0.05 * this.shyness;
+          this.vx -= (dx / dist) * avoid;
+          this.vy -= (dy / dist) * avoid;
+        }
+      }
+
+      // ── Wander force ──
+      this.vx += Math.cos(this.wanderAngle) * 0.015;
+      this.vy += Math.sin(this.wanderAngle) * 0.015;
+
+      // ── Damping ──
+      this.vx *= 0.97;
+      this.vy *= 0.97;
+
+      // ── Speed limit ──
+      const spd = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+      if (spd > this.speed) {
+        this.vx = (this.vx / spd) * this.speed;
+        this.vy = (this.vy / spd) * this.speed;
+      }
+
+      // ── Move ──
+      this.x += this.vx;
+      this.y += this.vy;
+
+      // ── Wrap with soft edge push ──
+      const margin = 60;
+      if (this.x < -margin) this.x = W + margin;
+      if (this.x > W + margin) this.x = -margin;
+      if (this.y < -margin) this.y = H + margin;
+      if (this.y > H + margin) this.y = -margin;
+
+      // ── Trail ──
+      this.trail.push({ x: this.x, y: this.y });
+      if (this.trail.length > this.maxTrail) {
+        this.trail.shift();
+      }
+
+      // ── Natural flash cycle ──
+      this.flashTimer += 0.5 + Math.random() * 1.5;
+      if (this.flashTimer > 180 + Math.random() * 120) {
+        this.flashDuration = 20 + Math.random() * 30;
+        this.flashIntensity = 0.4 + Math.random() * 0.6;
+        this.flashTimer = 0;
+      }
+      if (this.flashDuration > 0) {
+        this.flashDuration -= 1;
+      } else {
+        this.flashIntensity *= 0.95;
+      }
+
+      // ── Phase for natural pulsing ──
+      this.phase += this.phaseSpeed;
+    }
+
+    draw(ctx, time) {
+      // Combined brightness from natural pulse + flash
+      const natural = (0.55 + 0.45 * Math.sin(this.phase)) * this.brightness;
+      const flash = this.flashIntensity * 0.7;
+      const brightness = Math.min(1, natural + flash);
+
+      const alpha = brightness;
+
+      // ── Trail ──
+      if (this.trail.length > 2) {
+        ctx.beginPath();
+        for (let i = 1; i < this.trail.length; i++) {
+          const t = this.trail[i];
+          ctx.lineTo(t.x, t.y);
+        }
+        ctx.strokeStyle = `hsla(${this.hue}, 100%, 65%, ${alpha * 0.12})`;
+        ctx.lineWidth = this.size * 0.4;
+        ctx.stroke();
+      }
+
+      // ── Outer atmospheric glow ──
+      const glowSize = this.baseGlow * (0.5 + brightness * 0.5);
+      const grad1 = ctx.createRadialGradient(
+        this.x, this.y, 0,
+        this.x, this.y, glowSize
+      );
+      grad1.addColorStop(0, `hsla(${this.hue}, 100%, 70%, ${alpha * 0.35})`);
+      grad1.addColorStop(0.3, `hsla(${this.hue}, 100%, 60%, ${alpha * 0.15})`);
+      grad1.addColorStop(1, `hsla(${this.hue}, 100%, 50%, 0)`);
+      ctx.fillStyle = grad1;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, glowSize, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ── Inner glow (warm core aura) ──
+      const innerSize = this.size * 4 + brightness * 3;
+      const grad2 = ctx.createRadialGradient(
+        this.x, this.y, 0,
+        this.x, this.y, innerSize
+      );
+      grad2.addColorStop(0, `hsla(48, 100%, 92%, ${alpha * 0.85})`);
+      grad2.addColorStop(0.4, `hsla(${this.hue}, 100%, 70%, ${alpha * 0.5})`);
+      grad2.addColorStop(0.7, `hsla(${this.hue + 10}, 100%, 55%, ${alpha * 0.2})`);
+      grad2.addColorStop(1, `hsla(${this.hue}, 100%, 50%, 0)`);
+      ctx.fillStyle = grad2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, innerSize, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ── Bright core ──
+      const coreSize = this.size * (0.6 + brightness * 0.6);
+      ctx.fillStyle = `hsla(50, 100%, 98%, ${alpha * 0.95})`;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, coreSize, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ── Secondary tiny sparkle ──
+      if (brightness > 0.7) {
+        ctx.fillStyle = `hsla(50, 100%, 100%, ${alpha * 0.3})`;
+        ctx.beginPath();
+        ctx.arc(this.x - 1.5, this.y - 1.5, this.size * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // ── Click burst particles ──
+  let bursts = [];
+
+  function createBurst(x, y) {
+    const count = 30 + Math.random() * 20;
+    const particles = [];
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 4;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        size: 1 + Math.random() * 3,
+        hue: 35 + Math.random() * 30
+      });
+    }
+    bursts.push({ particles, life: 1 });
+
+    // Also scatter nearby fireflies
+    for (const f of fireflies) {
+      const dx = f.x - x;
+      const dy = f.y - y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 200) {
+        const force = (1 - dist / 200) * 3;
+        const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.5;
+        f.vx += Math.cos(angle) * force;
+        f.vy += Math.sin(angle) * force;
+        f.flashIntensity = Math.max(f.flashIntensity, 0.8);
+        f.flashDuration = 15;
+      }
+    }
+  }
+
+  // ── Initialize fireflies ──
+  function initFireflies() {
+    fireflies.length = 0;
+    for (let i = 0; i < FIREFLY_COUNT; i++) {
+      fireflies.push(new Firefly());
+    }
+  }
+  initFireflies();
+  window.addEventListener('resize', () => {
+    // reposition fireflies within bounds
+    for (const f of fireflies) {
+      if (f.x > W || f.y > H) {
+        f.x = Math.random() * W;
+        f.y = Math.random() * H;
+      }
+    }
+  });
+
+  // ── Ground silhouette ──
+  function drawGround(ctx) {
+    const groundY = H - 20;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+
+    // Gentle rolling hills with grass tufts
+    for (let x = 0; x <= W; x += 4) {
+      const y = groundY + Math.sin(x * 0.008) * 8 + Math.sin(x * 0.015) * 4 + Math.sin(x * 0.003) * 12;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, groundY - 20, 0, H);
+    grad.addColorStop(0, 'rgba(8, 12, 30, 0)');
+    grad.addColorStop(0.15, 'rgba(8, 12, 30, 0.3)');
+    grad.addColorStop(0.6, 'rgba(8, 12, 30, 0.7)');
+    grad.addColorStop(1, 'rgba(8, 12, 30, 0.9)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Grass blades
+    ctx.strokeStyle = 'rgba(12, 18, 35, 0.25)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 12 + Math.random() * 20) {
+      const baseY = groundY + Math.sin(x * 0.008) * 8 + Math.sin(x * 0.015) * 4 + Math.sin(x * 0.003) * 12;
+      const h = 10 + Math.random() * 25;
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.quadraticCurveTo(x + Math.sin(x * 0.1) * 5, baseY - h, x + Math.sin(x * 0.1) * 8, baseY - h - 3);
+      ctx.stroke();
+    }
+  }
+
+  // ── Main loop ──
+  function animate(time) {
+    // Fade trail effect: draw semi-transparent overlay instead of clearing
+    ctx.fillStyle = 'rgba(8, 12, 24, 0.35)';
+    ctx.fillRect(0, 0, W, H);
+
+    // ── Stars ──
+    for (const s of stars) {
+      const twinkle = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(time * 0.001 * s.twinkleSpeed + s.twinkle));
+      ctx.fillStyle = `rgba(255, 255, 255, ${twinkle * s.brightness * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ── Update & draw fireflies ──
+    for (const f of fireflies) {
+      f.update(mouse.x, mouse.y, time);
+      f.draw(ctx, time);
+    }
+
+    // ── Burst particles ──
+    for (let b = bursts.length - 1; b >= 0; b--) {
+      const burst = bursts[b];
+      burst.life -= 0.015;
+      if (burst.life <= 0) {
+        bursts.splice(b, 1);
+        continue;
+      }
+      for (const p of burst.particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+        p.vy += 0.02; // slight gravity
+        const a = burst.life * 0.6;
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 3);
+        grad.addColorStop(0, `hsla(${p.hue}, 100%, 80%, ${a})`);
+        grad.addColorStop(1, `hsla(${p.hue}, 100%, 60%, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `hsla(50, 100%, 95%, ${a * 0.8})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // ── Ground ──
+    drawGround(ctx);
+
+    requestAnimationFrame(animate);
+  }
+
+  // ── Start ──
+  requestAnimationFrame(animate);
+
+  // ── Hide cursor on inactivity ──
+  let cursorTimeout;
+  document.addEventListener('mousemove', () => {
+    cursorGlow.style.opacity = 1;
+    clearTimeout(cursorTimeout);
+    cursorTimeout = setTimeout(() => {
+      cursorGlow.style.opacity = 0;
+    }, 3000);
+  });
+
+  // Tiny ambient moon
+  const moonCanvas = document.createElement('canvas');
+  const moonCtx = moonCanvas.getContext('2d');
+  moonCanvas.width = 120;
+  moonCanvas.height = 120;
+
+  const moonGrad = moonCtx.createRadialGradient(60, 60, 0, 60, 60, 60);
+  moonGrad.addColorStop(0, 'rgba(200, 210, 230, 0.12)');
+  moonGrad.addColorStop(0.5, 'rgba(200, 210, 230, 0.04)');
+  moonGrad.addColorStop(1, 'rgba(200, 210, 230, 0)');
+  moonCtx.fillStyle = moonGrad;
+  moonCtx.fillRect(0, 0, 120, 120);
+
+  // Draw moon into main canvas later... we'll add it as a separate overlay
+  const moonDiv = document.createElement('div');
+  moonDiv.style.cssText = `
+    position: fixed;
+    top: 8vh;
+    right: 12vw;
+    width: 120px;
+    height: 120px;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 40% 40%, rgba(200, 215, 240, 0.08) 0%, transparent 70%);
+    border-radius: 50%;
+  `;
+  document.body.prepend(moonDiv);
+
+  // Also add a subtle moon glow circle
+  const moonGlow = document.createElement('div');
+  moonGlow.style.cssText = `
+    position: fixed;
+    top: 6vh;
+    right: 10vw;
+    width: 180px;
+    height: 180px;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(180, 200, 230, 0.04) 0%, transparent 70%);
+    border-radius: 50%;
+  `;
+  document.body.prepend(moonGlow);
+
+  console.log('✨ Firefly Sanctuary — click to scatter the fireflies!');
+</script>
+</body>
+</html>
