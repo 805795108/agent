@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: fastgpt/projects_app
+title: FastGPT 主应用前端
+scope:
+    - FastGPT-main/projects/app/
+source_files: []
+depends_on: []
+related_to: []

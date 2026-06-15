@@ -46,3 +46,23 @@ export interface ThreadTokenUsageResponse {
     middleware: number;
   };
 }
+
+export interface RunTokenUsageItem {
+  run_id: string;
+  thread_id: string;
+  created_at: string;
+  model_name: string | null;
+  total_tokens: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  lead_agent_tokens: number;
+  subagent_tokens: number;
+  middleware_tokens: number;
+  llm_call_count: number;
+  status: string;
+}
+
+export interface RunTokenUsageListResponse {
+  items: RunTokenUsageItem[];
+  total: number;
+}

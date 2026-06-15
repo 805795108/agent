@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: fastgpt/packages/global/openapi
+title: OpenAPI 规范定义模块
+scope:
+    - FastGPT-main/packages/global/openapi/
+source_files: []
+depends_on: []
+related_to: []

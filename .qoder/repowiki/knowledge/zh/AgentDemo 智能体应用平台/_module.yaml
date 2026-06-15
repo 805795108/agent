@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo
+title: AgentDemo 智能体应用平台
+scope:
+    - agent-demo/
+source_files: []
+depends_on: []
+related_to: []

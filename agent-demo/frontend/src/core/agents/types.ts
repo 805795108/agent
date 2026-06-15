@@ -210,21 +210,3 @@ export interface UpdateAgentRequest {
   chat_config?: ChatConfig | null;
 }
 
-// ── Node Template Types ────────────────────────────────────────────────────
-
-export interface NodeTemplateCategory {
-  type: string;
-  label: string;
-  list: NodeTemplate[];
-}
-
-export interface NodeTemplate {
-  id: string;
-  flow_node_type: FlowNodeTypeEnum;
-  name: string;
-  intro: string;
-  avatar: string;
-  color: string;
-  inputs: FlowNodeInput[];
-  outputs: FlowNodeOutput[];
-}

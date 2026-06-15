@@ -140,3 +140,17 @@ class RunStore(abc.ABC):
         by_caller ({lead_agent, subagent, middleware}).
         """
         pass
+
+    async def list_runs_with_token_usage(
+        self,
+        *,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        offset: int = 0,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        """List completed runs with token usage details, paginated.
+
+        Returns a dict with keys: items (list of run dicts), total (int).
+        """
+        return {"items": [], "total": 0}

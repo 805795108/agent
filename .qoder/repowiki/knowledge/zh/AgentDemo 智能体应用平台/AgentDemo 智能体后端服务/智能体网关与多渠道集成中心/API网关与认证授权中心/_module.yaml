@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: agent_demo/backend/gateway/gateway
+title: API网关与认证授权中心
+scope:
+    - agent-demo/backend/app/gateway/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/frontend/core_domain/auth
+    - path: agent_demo/backend/harness/runtime_and_persistence
+    - path: agent_demo/frontend/core_domain/api_client

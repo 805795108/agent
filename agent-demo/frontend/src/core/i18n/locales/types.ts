@@ -174,10 +174,7 @@ export interface Translations {
 
   // Workspace
   workspace: {
-    officialWebsite: string;
-    githubTooltip: string;
     settingsAndMore: string;
-    visitGithub: string;
     reportIssue: string;
     contactUs: string;
     about: string;
@@ -295,6 +292,7 @@ export interface Translations {
       tools: string;
       skills: string;
       notification: string;
+      billing: string;
       about: string;
     };
     memory: {
@@ -425,6 +423,31 @@ export interface Translations {
     acknowledge: {
       emptyTitle: string;
       emptyDescription: string;
+    };
+    billing: {
+      title: string;
+      description: string;
+      time: string;
+      member: string;
+      type: string;
+      projectName: string;
+      tokenConsumption: string;
+      detail: string;
+      onlineUsage: string;
+      subagentUsage: string;
+      allTypes: string;
+      noData: string;
+      inputTokens: string;
+      outputTokens: string;
+      totalTokens: string;
+      modelName: string;
+      llmCalls: string;
+      status: string;
+      last7Days: string;
+      last30Days: string;
+      all: string;
+      detailTitle: string;
+      callerBreakdown: string;
     };
   };
 }

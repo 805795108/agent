@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: fastgpt/packages/service/support
+title: 平台支撑服务模块
+scope:
+    - FastGPT-main/packages/service/support/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_app/account_team
+    - path: fastgpt/projects_app/dashboard_config

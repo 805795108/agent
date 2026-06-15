@@ -6,6 +6,7 @@ import { use } from "react";
 import { AboutSettingsPage } from "@/components/workspace/settings/about-settings-page";
 import { AccountSettingsPage } from "@/components/workspace/settings/account-settings-page";
 import { AppearanceSettingsPage } from "@/components/workspace/settings/appearance-settings-page";
+import { BillingSettingsPage } from "@/components/workspace/settings/billing-settings-page";
 import { MemorySettingsPage } from "@/components/workspace/settings/memory-settings-page";
 import { ModelSettingsPage } from "@/components/workspace/settings/model-settings-page";
 import { NotificationSettingsPage } from "@/components/workspace/settings/notification-settings-page";
@@ -23,6 +24,7 @@ const pages: Record<
   models: ModelSettingsPage,
   tools: ToolSettingsPage,
   skills: SkillSettingsPage,
+  billing: BillingSettingsPage,
   about: AboutSettingsPage,
 };
 

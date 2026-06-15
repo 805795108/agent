@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: fastgpt/projects_app/chat
+title: 聊天交互与管理工作台
+scope:
+    - FastGPT-main/projects/app/src/pageComponents/chat/
+    - FastGPT-main/projects/app/src/pages/chat/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_app/dataset
+    - path: fastgpt/projects_app/app_management

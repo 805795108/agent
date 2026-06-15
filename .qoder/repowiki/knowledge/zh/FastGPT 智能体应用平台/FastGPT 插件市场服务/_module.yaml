@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/projects_marketplace
+title: FastGPT 插件市场服务
+scope:
+    - FastGPT-main/projects/marketplace/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/packages/service/third_provider

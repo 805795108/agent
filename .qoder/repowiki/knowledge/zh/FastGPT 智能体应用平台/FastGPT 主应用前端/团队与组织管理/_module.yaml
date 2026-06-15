@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: fastgpt/projects_app/account_team
+title: 团队与组织管理
+scope:
+    - FastGPT-main/projects/app/src/pageComponents/account/
+    - FastGPT-main/projects/app/src/pages/account/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/packages/service/support
+    - path: fastgpt/packages/global/support

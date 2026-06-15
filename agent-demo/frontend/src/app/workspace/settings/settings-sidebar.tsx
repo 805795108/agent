@@ -6,6 +6,7 @@ import {
   CpuIcon,
   InfoIcon,
   PaletteIcon,
+  ReceiptIcon,
   SparklesIcon,
   UserIcon,
   WrenchIcon,
@@ -28,6 +29,7 @@ const sections = [
   { id: "models", labelKey: "models" as const, icon: CpuIcon },
   { id: "tools", labelKey: "tools" as const, icon: WrenchIcon },
   { id: "skills", labelKey: "skills" as const, icon: SparklesIcon },
+  { id: "billing", labelKey: "billing" as const, icon: ReceiptIcon },
   { id: "about", labelKey: "about" as const, icon: InfoIcon },
 ] as const;
 

@@ -1,0 +1,18 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain/core_utils
+title: 前端核心工具与领域逻辑
+scope:
+    - agent-demo/frontend/src/core/blog/
+    - agent-demo/frontend/src/core/config/
+    - agent-demo/frontend/src/core/messages/
+    - agent-demo/frontend/src/core/notification/
+    - agent-demo/frontend/src/core/rehype/
+    - agent-demo/frontend/src/core/streamdown/
+    - agent-demo/frontend/src/core/todos/
+    - agent-demo/frontend/src/core/tools/
+    - agent-demo/frontend/src/core/utils/
+    - agent-demo/frontend/src/core/clipboard.ts
+    - agent-demo/frontend/src/core/static-mode.ts
+source_files: []
+depends_on: []
+related_to: []

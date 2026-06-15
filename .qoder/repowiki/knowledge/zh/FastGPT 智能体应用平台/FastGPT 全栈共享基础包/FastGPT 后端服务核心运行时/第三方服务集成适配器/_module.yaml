@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/packages/service/third_provider
+title: 第三方服务集成适配器
+scope:
+    - FastGPT-main/packages/service/thirdProvider/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_marketplace

@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: agent_demo/kb_service/kb_server
+title: 知识库即服务 (KB-as-a-Service) 与治理检索引擎
+scope:
+    - agent-demo/services/kb/server/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/kb_service/kb_engine
+    - path: fastgpt/projects_app/dataset

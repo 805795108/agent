@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: fastgpt/projects_app/shared_ui_services/core_domain
+title: 核心对话交互与状态管理
+scope:
+    - FastGPT-main/projects/app/src/components/core/
+    - FastGPT-main/projects/app/src/service/core/
+    - FastGPT-main/projects/app/src/web/core/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/packages/web/core_domain_components
+    - path: fastgpt/packages/service/core

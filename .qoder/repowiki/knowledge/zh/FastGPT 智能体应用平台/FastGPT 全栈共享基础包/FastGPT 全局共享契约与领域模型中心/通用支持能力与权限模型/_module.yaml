@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/packages/global/support
+title: 通用支持能力与权限模型
+scope:
+    - FastGPT-main/packages/global/support/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_app/account_team

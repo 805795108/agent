@@ -126,3 +126,39 @@ class MemoryRunStore(RunStore):
                 "middleware": sum(r.get("middleware_tokens", 0) for r in completed),
             },
         }
+
+    async def list_runs_with_token_usage(
+        self,
+        *,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        offset: int = 0,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        completed = [r for r in self._runs.values() if r.get("status") in ("success", "error")]
+        if start_date:
+            completed = [r for r in completed if r.get("created_at", "") >= start_date]
+        if end_date:
+            completed = [r for r in completed if r.get("created_at", "") <= end_date]
+        completed.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+        total = len(completed)
+        page = completed[offset : offset + limit]
+        items = []
+        for r in page:
+            items.append(
+                {
+                    "run_id": r["run_id"],
+                    "thread_id": r["thread_id"],
+                    "created_at": r.get("created_at", ""),
+                    "model_name": r.get("model_name"),
+                    "total_tokens": r.get("total_tokens", 0),
+                    "total_input_tokens": r.get("total_input_tokens", 0),
+                    "total_output_tokens": r.get("total_output_tokens", 0),
+                    "lead_agent_tokens": r.get("lead_agent_tokens", 0),
+                    "subagent_tokens": r.get("subagent_tokens", 0),
+                    "middleware_tokens": r.get("middleware_tokens", 0),
+                    "llm_call_count": r.get("llm_call_count", 0),
+                    "status": r["status"],
+                }
+            )
+        return {"items": items, "total": total}

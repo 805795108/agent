@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: agent_demo/backend/harness/tools_and_skills
+title: 智能体工具与技能管理
+scope:
+    - agent-demo/backend/packages/harness/agent_demo/tools/
+    - agent-demo/backend/packages/harness/agent_demo/skills/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/backend/harness/agents
+    - path: agent_demo/frontend/core_domain/skills
+    - path: agent_demo/public_skills

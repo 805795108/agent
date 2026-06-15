@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: agent_demo/backend/harness/agents
+title: 智能体核心架构与中间件编排
+scope:
+    - agent-demo/backend/packages/harness/agent_demo/agents/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/backend/harness/tools_and_skills
+    - path: agent_demo/frontend/core_domain/memory
+    - path: agent_demo/backend/evals

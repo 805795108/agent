@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: fastgpt/projects_app/shared_ui_services
+title: FastGPT 前端应用共享基础设施
+scope:
+    - FastGPT-main/projects/app/src/components/
+    - FastGPT-main/projects/app/src/service/
+    - FastGPT-main/projects/app/src/web/
+    - FastGPT-main/projects/app/src/global/
+    - FastGPT-main/projects/app/src/types/
+source_files: []
+depends_on: []
+related_to: []

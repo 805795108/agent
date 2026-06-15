@@ -1,6 +1,6 @@
 "use client";
 
-import { ActivityIcon, BarChart3Icon, BookOpenIcon, BotIcon, GitBranchIcon, ListTreeIcon, MessagesSquare } from "lucide-react";
+import { BookOpenIcon, BotIcon, MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -48,50 +48,7 @@ export function WorkspaceNavChatList() {
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            isActive={pathname.startsWith("/workspace/logs")}
-            asChild
-          >
-            <Link className="text-muted-foreground" href="/workspace/logs">
-              <ListTreeIcon />
-              <span>日志</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            isActive={pathname.startsWith("/workspace/evaluations")}
-            asChild
-          >
-            <Link className="text-muted-foreground" href="/workspace/evaluations">
-              <BarChart3Icon />
-              <span>评测</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            isActive={pathname.startsWith("/workspace/flows")}
-            asChild
-          >
-            <Link className="text-muted-foreground" href="/workspace/flows">
-              <GitBranchIcon />
-              <span>编排</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            isActive={pathname.startsWith("/workspace/trace")}
-            asChild
-          >
-            <Link className="text-muted-foreground" href="/workspace/trace">
-              <ActivityIcon />
-              <span>调用链</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+
       </SidebarMenu>
     </SidebarGroup>
   );

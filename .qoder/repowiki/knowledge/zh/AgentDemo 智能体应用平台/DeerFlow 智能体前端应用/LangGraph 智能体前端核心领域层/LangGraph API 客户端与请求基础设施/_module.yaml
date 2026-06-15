@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain/api_client
+title: LangGraph API 客户端与请求基础设施
+scope:
+    - agent-demo/frontend/src/core/api/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/backend/gateway/gateway

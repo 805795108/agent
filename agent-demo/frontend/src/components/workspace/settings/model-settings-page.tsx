@@ -59,6 +59,10 @@ export function ModelSettingsPage() {
         className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2"
         onSubmit={handleSubmit}
       >
+        {/* Hidden dummy fields to intercept browser autofill of credentials */}
+        <input type="text" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0 }} tabIndex={-1} autoComplete="username" aria-hidden="true" />
+        <input type="password" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0 }} tabIndex={-1} autoComplete="current-password" aria-hidden="true" />
+
         <div className="md:col-span-2">
           <label className="text-muted-foreground mb-1 block text-xs font-medium">
             模型标识 <span className="text-red-500">*</span>
@@ -67,6 +71,8 @@ export function ModelSettingsPage() {
             value={model}
             onChange={(event) => setModel(event.target.value)}
             placeholder="例如 deepseek-chat、gpt-4o、qwen-plus"
+            autoComplete="off"
+            name="model-identifier"
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
           />
           <p className="text-muted-foreground mt-0.5 text-xs">

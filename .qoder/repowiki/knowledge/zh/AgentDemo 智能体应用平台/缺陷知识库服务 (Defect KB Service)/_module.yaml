@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/kb_service
+title: 缺陷知识库服务 (Defect KB Service)
+scope:
+    - agent-demo/services/kb/
+source_files: []
+depends_on: []
+related_to: []

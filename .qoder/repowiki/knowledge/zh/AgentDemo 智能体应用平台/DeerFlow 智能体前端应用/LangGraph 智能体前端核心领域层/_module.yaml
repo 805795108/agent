@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain
+title: LangGraph 智能体前端核心领域层
+scope:
+    - agent-demo/frontend/src/core/
+source_files: []
+depends_on: []
+related_to: []

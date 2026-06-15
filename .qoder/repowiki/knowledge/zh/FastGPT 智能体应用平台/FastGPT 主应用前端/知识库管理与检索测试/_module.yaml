@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: fastgpt/projects_app/dataset
+title: 知识库管理与检索测试
+scope:
+    - FastGPT-main/projects/app/src/pageComponents/dataset/
+    - FastGPT-main/projects/app/src/pages/dataset/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_app/chat
+    - path: agent_demo/kb_service/kb_server

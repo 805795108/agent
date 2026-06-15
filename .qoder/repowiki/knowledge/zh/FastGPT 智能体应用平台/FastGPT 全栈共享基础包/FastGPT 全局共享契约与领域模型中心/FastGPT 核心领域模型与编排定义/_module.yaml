@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/packages/global/core
+title: FastGPT 核心领域模型与编排定义
+scope:
+    - FastGPT-main/packages/global/core/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/packages/service/core

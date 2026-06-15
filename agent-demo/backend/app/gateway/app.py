@@ -17,8 +17,6 @@ from app.gateway.routers import (
     auth,
     channels,
     chat_completions,
-    conversation_logs,
-    evaluations,
     feedback,
     knowledge,
     mcp,
@@ -30,9 +28,7 @@ from app.gateway.routers import (
     suggestions,
     thread_runs,
     threads,
-    trace,
     uploads,
-    workflow,
 )
 from agent_demo.config import app_config as agent_demo_app_config
 from agent_demo.config.app_config import apply_logging_level
@@ -380,9 +376,6 @@ This gateway provides runtime endpoints for agent runs plus custom endpoints for
     # Agents API is mounted at /api/agents
     app.include_router(agents.router)
 
-    # Workflow node templates API is mounted at /api/workflow
-    app.include_router(workflow.router)
-
     # Suggestions API is mounted at /api/threads/{thread_id}/suggestions
     app.include_router(suggestions.router)
 
@@ -401,23 +394,17 @@ This gateway provides runtime endpoints for agent runs plus custom endpoints for
     # Feedback API is mounted at /api/threads/{thread_id}/runs/{run_id}/feedback
     app.include_router(feedback.router)
 
-    # Conversation logs and annotation API
-    app.include_router(conversation_logs.router)
-
-    # Evaluation API is mounted at /api/evaluations
-    app.include_router(evaluations.router)
-
     # Knowledge API is mounted at /api/knowledge
     app.include_router(knowledge.router)
 
     # Share API is mounted at /api/share
     app.include_router(share.router)
 
-    # Trace API is mounted at /api/trace
-    app.include_router(trace.router)
-
     # Thread Runs API (LangGraph Platform-compatible runs lifecycle)
     app.include_router(thread_runs.router)
+
+    # Global token-usage API (not under /api/threads)
+    app.include_router(thread_runs.token_usage_router)
 
     # Stateless Runs API (stream/wait without a pre-existing thread)
     app.include_router(runs.router)

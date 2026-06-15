@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -436,3 +437,50 @@ async def thread_token_usage(
     else:
         agg = await run_store.aggregate_tokens_by_thread(thread_id)
     return ThreadTokenUsageResponse(thread_id=thread_id, **agg)
+
+
+# ---------------------------------------------------------------------------
+# Global token-usage endpoints (not under /api/threads)
+# ---------------------------------------------------------------------------
+
+token_usage_router = APIRouter(prefix="/api/token-usage", tags=["token-usage"])
+
+
+class RunTokenUsageItem(BaseModel):
+    run_id: str
+    thread_id: str
+    created_at: str
+    model_name: str | None = None
+    total_tokens: int = 0
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    lead_agent_tokens: int = 0
+    subagent_tokens: int = 0
+    middleware_tokens: int = 0
+    llm_call_count: int = 0
+    status: str = ""
+
+
+class RunTokenUsageListResponse(BaseModel):
+    items: list[RunTokenUsageItem]
+    total: int = 0
+
+
+@token_usage_router.get("/runs", response_model=RunTokenUsageListResponse)
+@require_permission("threads", "read", owner_check=True)
+async def list_runs_token_usage(
+    request: Request,
+    start_date: str | None = Query(default=None, description="ISO date start filter"),
+    end_date: str | None = Query(default=None, description="ISO date end filter"),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> RunTokenUsageListResponse:
+    """List per-run token usage across all threads, paginated."""
+    run_store = get_run_store(request)
+    result = await run_store.list_runs_with_token_usage(
+        start_date=start_date,
+        end_date=end_date,
+        offset=offset,
+        limit=limit,
+    )
+    return RunTokenUsageListResponse(**result)

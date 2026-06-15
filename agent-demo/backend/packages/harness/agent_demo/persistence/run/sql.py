@@ -350,3 +350,55 @@ class RunRepository(RunStore):
                 "middleware": middleware,
             },
         }
+
+    async def list_runs_with_token_usage(
+        self,
+        *,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        offset: int = 0,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        """List completed runs with token usage, paginated and filtered by date range."""
+        conditions = [RunRow.status.in_("success", "error")]
+        if start_date:
+            conditions.append(RunRow.created_at >= datetime.fromisoformat(start_date))
+        if end_date:
+            conditions.append(RunRow.created_at <= datetime.fromisoformat(end_date))
+
+        async with self._sf() as session:
+            # Count total
+            count_stmt = select(func.count()).select_from(RunRow).where(*conditions)
+            total = (await session.execute(count_stmt)).scalar() or 0
+
+            # Fetch page
+            stmt = (
+                select(RunRow)
+                .where(*conditions)
+                .order_by(RunRow.created_at.desc())
+                .offset(offset)
+                .limit(limit)
+            )
+            rows = (await session.execute(stmt)).scalars().all()
+
+        items = []
+        for row in rows:
+            created = row.created_at
+            if isinstance(created, datetime):
+                created = coerce_iso(created)
+            items.append({
+                "run_id": row.run_id,
+                "thread_id": row.thread_id,
+                "created_at": created,
+                "model_name": row.model_name,
+                "total_tokens": row.total_tokens,
+                "total_input_tokens": row.total_input_tokens,
+                "total_output_tokens": row.total_output_tokens,
+                "lead_agent_tokens": row.lead_agent_tokens,
+                "subagent_tokens": row.subagent_tokens,
+                "middleware_tokens": row.middleware_tokens,
+                "llm_call_count": row.llm_call_count,
+                "status": row.status,
+            })
+
+        return {"items": items, "total": total}

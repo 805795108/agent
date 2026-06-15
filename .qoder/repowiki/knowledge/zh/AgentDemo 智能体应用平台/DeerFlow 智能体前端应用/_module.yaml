@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend
+title: DeerFlow 智能体前端应用
+scope:
+    - agent-demo/frontend/
+source_files: []
+depends_on: []
+related_to: []

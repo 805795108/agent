@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: fastgpt/projects_app/shared_ui_services/support_domain
+title: 支持域业务模块
+scope:
+    - FastGPT-main/projects/app/src/components/support/
+    - FastGPT-main/projects/app/src/service/support/
+    - FastGPT-main/projects/app/src/web/support/
+source_files: []
+depends_on: []
+related_to: []

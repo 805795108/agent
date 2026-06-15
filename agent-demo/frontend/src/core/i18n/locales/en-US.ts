@@ -242,10 +242,7 @@ export const enUS: Translations = {
 
   // Workspace
   workspace: {
-    officialWebsite: "AgentDemo's official website",
-    githubTooltip: "AgentDemo on Github",
     settingsAndMore: "Settings and more",
-    visitGithub: "AgentDemo on GitHub",
     reportIssue: "Report a issue",
     contactUs: "Contact us",
     about: "About AgentDemo",
@@ -367,6 +364,7 @@ export const enUS: Translations = {
       tools: "Tools",
       skills: "Skills",
       notification: "Notification",
+      billing: "Billing",
       about: "About",
     },
     memory: {
@@ -509,5 +507,31 @@ export const enUS: Translations = {
       emptyTitle: "Acknowledgements",
       emptyDescription: "Credits and acknowledgements will show here.",
     },
+    billing: {
+      title: "Billing",
+      description: "View token consumption details for each API call.",
+      time: "Time",
+      member: "Member",
+      type: "Type",
+      projectName: "Project",
+      tokenConsumption: "AI Token Usage",
+      detail: "Detail",
+      onlineUsage: "Online",
+      subagentUsage: "Subagent",
+      allTypes: "All Types",
+      noData: "No billing data",
+      inputTokens: "Input Tokens",
+      outputTokens: "Output Tokens",
+      totalTokens: "Total Tokens",
+      modelName: "Model",
+      llmCalls: "LLM Calls",
+      status: "Status",
+      last7Days: "Last 7 days",
+      last30Days: "Last 30 days",
+      all: "All",
+      detailTitle: "Call Detail",
+      callerBreakdown: "Caller Breakdown",
+    },
   },
 };
+

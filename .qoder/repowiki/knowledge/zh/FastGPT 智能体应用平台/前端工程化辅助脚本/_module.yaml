@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/scripts
+title: 前端工程化辅助脚本
+scope:
+    - FastGPT-main/scripts/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/frontend/config_build

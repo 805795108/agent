@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/backend/gateway
+title: 智能体网关与多渠道集成中心
+scope:
+    - agent-demo/backend/app/
+source_files: []
+depends_on: []
+related_to: []

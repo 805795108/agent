@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: fastgpt/packages/service/core
+title: FastGPT核心业务引擎
+scope:
+    - FastGPT-main/packages/service/core/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/packages/global/core
+    - path: fastgpt/projects_app/shared_ui_services/core_domain

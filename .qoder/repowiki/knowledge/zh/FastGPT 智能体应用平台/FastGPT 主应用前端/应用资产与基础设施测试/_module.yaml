@@ -1,0 +1,15 @@
+schema_version: 1
+module_path: fastgpt/projects_app/app_assets_tests
+title: 应用资产与基础设施测试
+scope:
+    - FastGPT-main/projects/app/public/
+    - FastGPT-main/projects/app/scripts/
+    - FastGPT-main/projects/app/test/
+    - FastGPT-main/projects/app/src/pages/api/
+    - FastGPT-main/projects/app/src/env.ts
+    - FastGPT-main/projects/app/src/instrumentation.ts
+    - FastGPT-main/projects/app/src/instrumentation-node.ts
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/frontend/tests

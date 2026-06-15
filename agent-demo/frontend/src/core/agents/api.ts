@@ -1,7 +1,7 @@
 import { fetch } from "@/core/api/fetcher";
 import { getBackendBaseURL } from "@/core/config";
 
-import type { Agent, CreateAgentRequest, NodeTemplateCategory, UpdateAgentRequest } from "./types";
+import type { Agent, CreateAgentRequest, UpdateAgentRequest } from "./types";
 
 const BACKEND_UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
 
@@ -123,8 +123,3 @@ export async function checkAgentName(
   return res.json() as Promise<{ available: boolean; name: string }>;
 }
 
-export async function fetchNodeTemplates(): Promise<NodeTemplateCategory[]> {
-  const res = await fetch(`${getBackendBaseURL()}/api/workflow/node-templates`);
-  if (!res.ok) throw new Error(`Failed to load node templates: ${res.statusText}`);
-  return res.json() as Promise<NodeTemplateCategory[]>;
-}

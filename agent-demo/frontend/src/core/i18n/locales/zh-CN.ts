@@ -230,10 +230,7 @@ export const zhCN: Translations = {
 
   // Workspace
   workspace: {
-    officialWebsite: "访问 AgentDemo 官方网站",
-    githubTooltip: "访问 AgentDemo 的 Github 仓库",
     settingsAndMore: "设置和更多",
-    visitGithub: "在 Github 上查看 AgentDemo",
     reportIssue: "报告问题",
     contactUs: "联系我们",
     about: "关于 AgentDemo",
@@ -351,6 +348,7 @@ export const zhCN: Translations = {
       tools: "工具",
       skills: "技能",
       notification: "通知",
+      billing: "账单详情",
       about: "关于",
     },
     memory: {
@@ -488,6 +486,31 @@ export const zhCN: Translations = {
     acknowledge: {
       emptyTitle: "致谢",
       emptyDescription: "相关的致谢信息会展示在这里。",
+    },
+    billing: {
+      title: "账单详情",
+      description: "查看每次 API 调用的 Token 消耗明细。",
+      time: "时间",
+      member: "成员",
+      type: "类型",
+      projectName: "项目名",
+      tokenConsumption: "AI Token 消耗",
+      detail: "详情",
+      onlineUsage: "在线使用",
+      subagentUsage: "子代理",
+      allTypes: "全部类型",
+      noData: "暂无账单数据",
+      inputTokens: "输入 Token",
+      outputTokens: "输出 Token",
+      totalTokens: "总 Token",
+      modelName: "模型",
+      llmCalls: "LLM 调用次数",
+      status: "状态",
+      last7Days: "最近 7 天",
+      last30Days: "最近 30 天",
+      all: "全部",
+      detailTitle: "调用详情",
+      callerBreakdown: "调用方分布",
     },
   },
 };

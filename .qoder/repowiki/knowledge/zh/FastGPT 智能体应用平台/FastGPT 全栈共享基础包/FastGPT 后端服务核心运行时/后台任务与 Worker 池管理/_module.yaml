@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/packages/service/worker
+title: 后台任务与 Worker 池管理
+scope:
+    - FastGPT-main/packages/service/worker/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_sandbox

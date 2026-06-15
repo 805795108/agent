@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: fastgpt/projects_infra_services
+title: MCP服务与卷管理基础设施
+scope:
+    - FastGPT-main/projects/mcp_server/
+    - FastGPT-main/projects/volume-manager/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/frontend/core_domain/mcp
+    - path: agent_demo/backend/harness/integrations

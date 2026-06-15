@@ -23,12 +23,13 @@ import { useUpdateSubtask } from "../tasks/context";
 import type { UploadedFileInfo } from "../uploads";
 import { promptInputFilePartToFile, uploadFiles } from "../uploads";
 
-import { fetchThreadTokenUsage } from "./api";
+import { fetchThreadTokenUsage, fetchRunTokenUsage } from "./api";
 import { threadTokenUsageQueryKey } from "./token-usage";
 import type {
   AgentThread,
   AgentThreadState,
   RunMessage,
+  RunTokenUsageListResponse,
   ThreadTokenUsageResponse,
 } from "./types";
 
@@ -1200,5 +1201,18 @@ export function useRenameThread() {
         },
       );
     },
+  });
+}
+
+export function useRunTokenUsage(params: {
+  startDate?: string;
+  endDate?: string;
+  offset: number;
+  limit: number;
+}) {
+  return useQuery<RunTokenUsageListResponse>({
+    queryKey: ["token-usage", "runs", params],
+    queryFn: () => fetchRunTokenUsage(params),
+    refetchOnWindowFocus: false,
   });
 }

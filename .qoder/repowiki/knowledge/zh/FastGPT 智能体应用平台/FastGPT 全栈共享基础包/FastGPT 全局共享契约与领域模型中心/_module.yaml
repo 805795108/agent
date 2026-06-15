@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: fastgpt/packages/global
+title: FastGPT 全局共享契约与领域模型中心
+scope:
+    - FastGPT-main/packages/global/
+source_files: []
+depends_on: []
+related_to: []

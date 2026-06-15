@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: fastgpt/projects_app/dashboard_config
+title: 仪表盘与系统配置管理
+scope:
+    - FastGPT-main/projects/app/src/pageComponents/dashboard/
+    - FastGPT-main/projects/app/src/pageComponents/config/
+    - FastGPT-main/projects/app/src/pages/dashboard/
+    - FastGPT-main/projects/app/src/pages/config/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/public_skills
+    - path: fastgpt/packages/service/support

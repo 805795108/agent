@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: fastgpt/projects_app/shared_ui_services/shared_cross_cutting
+title: 全局共享类型与通用UI组件库
+scope:
+    - FastGPT-main/projects/app/src/global/
+    - FastGPT-main/projects/app/src/types/
+    - FastGPT-main/projects/app/src/components/common/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/packages/web/common_ui_components

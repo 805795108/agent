@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: fastgpt/packages/web/hooks
+title: 通用 UI 交互与状态管理 Hooks
+scope:
+    - FastGPT-main/packages/web/hooks/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/backend/harness
+title: 智能体运行时核心框架 (Agent Harness)
+scope:
+    - agent-demo/backend/packages/harness/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: fastgpt/packages/service/common
+title: FastGPT 服务层公共基础设施模块
+scope:
+    - FastGPT-main/packages/service/common/
+source_files: []
+depends_on: []
+related_to: []

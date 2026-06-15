@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: fastgpt/packages/global/common
+title: 通用工具与错误处理模块
+scope:
+    - FastGPT-main/packages/global/common/
+source_files: []
+depends_on: []
+related_to: []

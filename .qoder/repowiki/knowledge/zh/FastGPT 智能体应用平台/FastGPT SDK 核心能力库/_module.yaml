@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: fastgpt/sdk
+title: FastGPT SDK 核心能力库
+scope:
+    - FastGPT-main/sdk/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_sandbox
+    - path: agent_demo/backend/harness/integrations

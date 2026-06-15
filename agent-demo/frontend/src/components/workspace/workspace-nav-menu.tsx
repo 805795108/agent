@@ -1,16 +1,9 @@
 "use client";
 
-import { ChevronsUpDown, Settings2Icon, SettingsIcon } from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -29,8 +22,7 @@ function NavMenuButtonContent({
   return isSidebarOpen ? (
     <div className="text-muted-foreground flex w-full items-center gap-2 text-left text-sm">
       <SettingsIcon className="size-4" />
-      <span>{t.workspace.settingsAndMore}</span>
-      <ChevronsUpDown className="text-muted-foreground ml-auto size-4" />
+      <span>{t.common.settings}</span>
     </div>
   ) : (
     <div className="flex size-full items-center justify-center">
@@ -52,36 +44,13 @@ export function WorkspaceNavMenu() {
   return (
     <SidebarMenu className="w-full">
       <SidebarMenuItem>
-        {mounted ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <SidebarMenuButton
-                size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-              >
-                <NavMenuButtonContent isSidebarOpen={isSidebarOpen} t={t} />
-              </SidebarMenuButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-              align="end"
-              sideOffset={4}
-            >
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  onClick={() => router.push("/workspace/settings/appearance")}
-                >
-                  <Settings2Icon />
-                  {t.common.settings}
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <SidebarMenuButton size="lg" className="pointer-events-none">
-            <NavMenuButtonContent isSidebarOpen={isSidebarOpen} t={t} />
-          </SidebarMenuButton>
-        )}
+        <SidebarMenuButton
+          size="lg"
+          onClick={() => router.push("/workspace/settings/appearance")}
+          className={mounted ? "" : "pointer-events-none"}
+        >
+          <NavMenuButtonContent isSidebarOpen={isSidebarOpen} t={t} />
+        </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
   );

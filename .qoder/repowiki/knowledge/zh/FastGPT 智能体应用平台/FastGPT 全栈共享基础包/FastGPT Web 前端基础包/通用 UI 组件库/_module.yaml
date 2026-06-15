@@ -1,0 +1,9 @@
+schema_version: 1
+module_path: fastgpt/packages/web/common_ui_components
+title: 通用 UI 组件库
+scope:
+    - FastGPT-main/packages/web/components/common/
+source_files: []
+depends_on: []
+related_to:
+    - path: fastgpt/projects_app/shared_ui_services/shared_cross_cutting

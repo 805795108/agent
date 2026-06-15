@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: fastgpt/projects_sandbox
+title: 代码执行沙箱服务
+scope:
+    - FastGPT-main/projects/agent-sandbox/
+    - FastGPT-main/projects/code-sandbox/
+source_files: []
+depends_on: []
+related_to:
+    - path: agent_demo/backend/harness/sandbox_and_security
+    - path: fastgpt/sdk
+    - path: fastgpt/packages/service/worker
