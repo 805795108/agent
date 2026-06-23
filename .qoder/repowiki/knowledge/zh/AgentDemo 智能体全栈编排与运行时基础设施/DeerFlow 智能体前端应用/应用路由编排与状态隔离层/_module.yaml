@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend/app_routes
+title: 应用路由编排与状态隔离层
+scope:
+    - agent-demo/frontend/src/app/
+source_files: []
+depends_on: []
+related_to: []

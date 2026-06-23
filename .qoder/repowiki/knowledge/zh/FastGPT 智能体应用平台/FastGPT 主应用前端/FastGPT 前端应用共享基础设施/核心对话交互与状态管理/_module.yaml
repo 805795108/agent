@@ -7,6 +7,4 @@ scope:
     - FastGPT-main/projects/app/src/web/core/
 source_files: []
 depends_on: []
-related_to:
-    - path: fastgpt/packages/web/core_domain_components
-    - path: fastgpt/packages/service/core
+related_to: []

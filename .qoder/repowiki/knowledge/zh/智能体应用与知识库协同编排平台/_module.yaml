@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: ""
+title: 智能体应用与知识库协同编排平台
+scope:
+    - .gitignore
+source_files: []
+depends_on: []
+related_to: []

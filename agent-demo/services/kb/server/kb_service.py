@@ -41,7 +41,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlparse, parse_qs
 
-from server.doc_loaders import document_to_cards, load_document
+from server.doc_loaders import document_to_cards, load_document, chunk_document_text, raw_text_to_chunks, _TextHTMLParser, _load_csv_rows
 from server.query_planning import deep_rag_search, extend_query
 from server.rag_search import hybrid_rank
 
@@ -377,8 +377,6 @@ def kb_update(kb_id: str, body: dict) -> dict:
 
 
 def kb_delete(kb_id: str) -> dict:
-    if kb_id == "kb-defect-default":
-        return {"status": "error", "message": "cannot delete defect knowledge base"}
     with write_lock():
         kbs = _load_jsonl(KB_REGISTRY)
         kbs = [kb for kb in kbs if kb["id"] != kb_id]
@@ -434,6 +432,78 @@ def collection_list(kb_id: str, *, search_key: str = "", page: int = 1, page_siz
             "list": page_items}
 
 
+def _process_file_collection(kb_id: str, col_id: str, file_id: str, settings: dict):
+    """Read uploaded file, parse with doc_loaders, chunk and index."""
+    try:
+        files = list(KB_UPLOADS.glob(f"{file_id}*")) if file_id else []
+        if not files:
+            return
+        file_path = files[0]
+        doc = load_document(file_path)
+        text = doc.text
+        if not text.strip():
+            return
+        # Auto-detect chunk mode from file extension if not explicitly set
+        if "chunk_mode" not in settings:
+            ext = file_path.suffix.lower().lstrip(".")
+            if ext in ("md", "markdown"):
+                settings = {**settings, "chunk_mode": "markdown"}
+        # update raw_text_length
+        with write_lock():
+            cols = _load_jsonl(COLLECTIONS_FILE)
+            for c in cols:
+                if c["id"] == col_id:
+                    c["raw_text_length"] = len(text)
+                    c["source_text"] = text[:5000]  # keep preview
+                    c["training_type"] = settings.get("training_type", "chunk")
+                    break
+            _save_jsonl(COLLECTIONS_FILE, cols)
+        _chunk_and_index_collection(kb_id, col_id, text, settings)
+    except Exception as exc:
+        with write_lock():
+            cols = _load_jsonl(COLLECTIONS_FILE)
+            for c in cols:
+                if c["id"] == col_id:
+                    c["status"] = "error"
+                    break
+            _save_jsonl(COLLECTIONS_FILE, cols)
+        print(f"[kb] file processing error for {col_id}: {exc}")
+
+
+def _process_link_collection(kb_id: str, col_id: str, link: str, settings: dict):
+    """Fetch web page, extract text, chunk and index (best-effort)."""
+    try:
+        import urllib.request
+        req = urllib.request.Request(link, headers={"User-Agent": "Mozilla/5.0 AgentDemo-KB/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read()
+        # try to decode as utf-8 html
+        html_text = raw.decode("utf-8", errors="replace")
+        parser = _TextHTMLParser()
+        parser.feed(html_text)
+        text = parser.text()
+        if not text.strip():
+            return
+        with write_lock():
+            cols = _load_jsonl(COLLECTIONS_FILE)
+            for c in cols:
+                if c["id"] == col_id:
+                    c["raw_text_length"] = len(text)
+                    c["source_text"] = text[:5000]
+                    break
+            _save_jsonl(COLLECTIONS_FILE, cols)
+        _chunk_and_index_collection(kb_id, col_id, text, settings)
+    except Exception as exc:
+        with write_lock():
+            cols = _load_jsonl(COLLECTIONS_FILE)
+            for c in cols:
+                if c["id"] == col_id:
+                    c["status"] = "error"
+                    break
+            _save_jsonl(COLLECTIONS_FILE, cols)
+        print(f"[kb] link processing error for {col_id}: {exc}")
+
+
 def collection_create(kb_id: str, body: dict) -> dict:
     col_id = f"col-{uuid.uuid4().hex[:8]}"
     col = {
@@ -450,41 +520,104 @@ def collection_create(kb_id: str, body: dict) -> dict:
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "updated_at": datetime.now().isoformat(timespec="seconds"),
     }
+    settings = col["chunk_settings"]
     # handle text import
     text = body.get("text", "")
     if text.strip():
         col["raw_text_length"] = len(text)
         col["source_text"] = text
     # handle link import
-    if body.get("link"):
-        col["raw_link"] = body["link"]
+    link = body.get("link", "")
+    if link:
+        col["raw_link"] = link
     # handle file import
-    if body.get("file_id"):
-        col["file_id"] = body["file_id"]
+    file_id = body.get("file_id", "")
+    if file_id:
+        col["file_id"] = file_id
     with write_lock():
         cols = _load_jsonl(COLLECTIONS_FILE)
         cols.append(col)
         _save_jsonl(COLLECTIONS_FILE, cols)
     # chunk and index the text
     if text.strip():
-        _chunk_and_index_collection(kb_id, col_id, text, col.get("chunk_settings", {}))
+        _chunk_and_index_collection(kb_id, col_id, text, settings)
+    elif file_id:
+        _process_file_collection(kb_id, col_id, file_id, settings)
+    elif link:
+        _process_link_collection(kb_id, col_id, link, settings)
     return {"status": "ok", "id": col_id, **col}
+
+
+def collection_create_from_template(kb_id: str, body: dict) -> dict:
+    """Import Q&A pairs from a CSV template (q,a,indexes columns)."""
+    file_id = body.get("file_id", "")
+    if not file_id:
+        return {"status": "error", "message": "file_id is required"}
+    files = list(KB_UPLOADS.glob(f"{file_id}*"))
+    if not files:
+        return {"status": "error", "message": "file not found"}
+    rows = _load_csv_rows(files[0])
+    if not rows:
+        return {"status": "error", "message": "no valid q/a rows in CSV"}
+    col_id = f"col-{uuid.uuid4().hex[:8]}"
+    col = {
+        "id": col_id, "kb_id": kb_id,
+        "name": body.get("name", "CSV Template Import"),
+        "type": "template",
+        "tags": body.get("tags", []),
+        "forbid": False,
+        "data_count": 0,
+        "status": "active",
+        "training_type": "chunk",
+        "chunk_settings": {},
+        "raw_text_length": 0,
+        "file_id": file_id,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "updated_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    with write_lock():
+        cols = _load_jsonl(COLLECTIONS_FILE)
+        cols.append(col)
+        _save_jsonl(COLLECTIONS_FILE, cols)
+    # insert each row as a data record
+    datas = _load_jsonl(DATAS_FILE)
+    chunks = []
+    for i, row in enumerate(rows):
+        data_id = f"data-{uuid.uuid4().hex[:8]}"
+        q = row.get("q", "")
+        a = row.get("a", "")
+        datas.append({
+            "id": data_id, "kb_id": kb_id, "collection_id": col_id,
+            "q": q, "a": a,
+            "chunk_index": i,
+            "indexes": [],
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+        })
+        chunks.append({"chunk_index": i, "q": q, "a": a})
+    _save_jsonl(DATAS_FILE, datas)
+    total_text = sum(len(r.get("q", "")) + len(r.get("a", "")) for r in rows)
+    # update collection data_count
+    with write_lock():
+        cols = _load_jsonl(COLLECTIONS_FILE)
+        for c in cols:
+            if c["id"] == col_id:
+                c["data_count"] = len(rows)
+                c["raw_text_length"] = total_text
+                c["updated_at"] = datetime.now().isoformat(timespec="seconds")
+                break
+        _save_jsonl(COLLECTIONS_FILE, cols)
+    # index into chroma
+    _index_datas_to_chroma(kb_id, col_id, chunks)
+    return {"status": "ok", "id": col_id, "imported_count": len(rows), **col}
 
 
 def _chunk_and_index_collection(kb_id: str, col_id: str, text: str, settings: dict):
     """Split text into chunks and index into ChromaDB."""
     chunk_size = int(settings.get("chunk_size", 1000))
     overlap = int(settings.get("overlap", 120))
-    chunks = []
-    pos = 0
-    chunk_idx = 0
-    while pos < len(text):
-        end = min(pos + chunk_size, len(text))
-        chunk_text = text[pos:end].strip()
-        if chunk_text:
-            chunks.append({"chunk_index": chunk_idx, "q": chunk_text, "a": ""})
-            chunk_idx += 1
-        pos = end - overlap if end < len(text) else len(text)
+    chunk_mode = settings.get("chunk_mode", "char")
+    text_chunks = chunk_document_text(text, mode=chunk_mode, chunk_size=chunk_size, overlap=overlap)
+    chunks = [{"chunk_index": i, "q": c, "a": ""} for i, c in enumerate(text_chunks)]
     # save datas
     datas = _load_jsonl(DATAS_FILE)
     for ch in chunks:
@@ -513,28 +646,32 @@ def _chunk_and_index_collection(kb_id: str, col_id: str, text: str, settings: di
 def _index_datas_to_chroma(kb_id: str, col_id: str, chunks: list[dict]):
     if not ENGINE_OK or get_embedding is None:
         return
-    import chromadb
-    chroma_path = DATA / "chroma_db"
-    chroma_path.mkdir(parents=True, exist_ok=True)
-    client = chromadb.PersistentClient(path=str(chroma_path))
-    col_name = f"kb_{re.sub(r'[^a-zA-Z0-9_-]+', '_', kb_id).strip('_').lower()}"
-    collection = client.get_or_create_collection(
-        name=col_name, metadata={"hnsw:space": "cosine", "kb_id": kb_id})
-    cfg = _cfg()
-    ids, documents, embeddings, metadatas = [], [], [], []
-    for ch in chunks:
-        data_id = f"{col_id}-{ch['chunk_index']}"
-        text = ch.get("q", "")
-        if not text.strip():
-            continue
-        ids.append(data_id)
-        documents.append(text)
-        embeddings.append(get_embedding(cfg, text))
-        metadatas.append({"kb_id": kb_id, "collection_id": col_id,
-                          "chunk_index": ch["chunk_index"]})
-    if ids:
-        collection.upsert(ids=ids, embeddings=embeddings,
-                          documents=documents, metadatas=metadatas)
+    try:
+        import chromadb
+        chroma_path = DATA / "chroma_db"
+        chroma_path.mkdir(parents=True, exist_ok=True)
+        client = chromadb.PersistentClient(path=str(chroma_path))
+        col_name = f"kb_{re.sub(r'[^a-zA-Z0-9_-]+', '_', kb_id).strip('_').lower()}"
+        collection = client.get_or_create_collection(
+            name=col_name, metadata={"hnsw:space": "cosine", "kb_id": kb_id})
+        cfg = _cfg()
+        ids, documents, embeddings, metadatas = [], [], [], []
+        for ch in chunks:
+            data_id = f"{col_id}-{ch['chunk_index']}"
+            text = ch.get("q", "")
+            if not text.strip():
+                continue
+            ids.append(data_id)
+            documents.append(text)
+            embeddings.append(get_embedding(cfg, text))
+            metadatas.append({"kb_id": kb_id, "collection_id": col_id,
+                              "chunk_index": ch["chunk_index"]})
+        if ids:
+            collection.upsert(ids=ids, embeddings=embeddings,
+                              documents=documents, metadatas=metadatas)
+    except Exception as exc:
+        # Embedding/ChromaDB failure should not block data access
+        print(f"[kb] chroma indexing warning for {col_id}: {exc}")
 
 
 def collection_get(kb_id: str, col_id: str) -> dict:
@@ -695,20 +832,17 @@ def file_preview(kb_id: str, body: dict) -> dict:
     files = list(KB_UPLOADS.glob(f"{file_id}*")) if file_id else []
     if not files:
         return {"status": "error", "message": "file not found"}
-    text = files[0].read_text(encoding="utf-8", errors="replace")
+    # use doc_loaders for multi-format support
+    try:
+        doc = load_document(files[0])
+        text = doc.text
+    except Exception:
+        text = files[0].read_text(encoding="utf-8", errors="replace")
     chunk_size = int(body.get("chunk_size", 1000))
     overlap = int(body.get("overlap", 120))
-    chunks = []
-    pos = 0
-    idx = 0
-    while pos < len(text):
-        end = min(pos + chunk_size, len(text))
-        chunk_text = text[pos:end].strip()
-        if chunk_text:
-            chunks.append({"chunk_index": idx, "q": chunk_text})
-            idx += 1
-        pos = end - overlap if end < len(text) else len(text)
-    return {"status": "ok", "chunks": chunks, "total_chunks": len(chunks)}
+    chunks = raw_text_to_chunks(text, chunk_size=chunk_size, overlap=overlap)
+    result = [{"chunk_index": i, "q": c} for i, c in enumerate(chunks)]
+    return {"status": "ok", "chunks": result, "total_chunks": len(result)}
 
 
 # --------------------------------------------------------------------------- #
@@ -806,6 +940,29 @@ def search_test(kb_id: str, body: dict) -> dict:
                 results.append({"id": d["id"], "text": d.get("q", ""), "score": round(score, 4),
                                 "metadata": {"collection_id": d.get("collection_id", ""),
                                              "chunk_index": d.get("chunk_index", 0)}})
+    # enrich results with 'a' field from datas.jsonl
+    try:
+        all_datas = _load_jsonl(DATAS_FILE)
+        data_map = {d["id"]: d for d in all_datas if d.get("kb_id") == kb_id}
+        for r in results:
+            rid = r.get("id", "")
+            # chroma id format: {col_id}-{chunk_index}; also try direct match
+            matched = data_map.get(rid)
+            if not matched:
+                # try matching by collection_id + chunk_index in metadata
+                meta = r.get("metadata", {})
+                col_id = meta.get("collection_id", "")
+                ci = meta.get("chunk_index")
+                for d in all_datas:
+                    if d.get("collection_id") == col_id and d.get("chunk_index") == ci and d.get("kb_id") == kb_id:
+                        matched = d
+                        break
+            if matched:
+                r.setdefault("metadata", {})
+                r["metadata"]["a"] = matched.get("a", "")
+                r["metadata"]["indexes"] = matched.get("indexes", [])
+    except Exception:
+        pass
     # sort and limit
     results.sort(key=lambda x: x["score"], reverse=True)
     results = results[:limit]
@@ -2046,6 +2203,10 @@ class H(BaseHTTPRequestHandler):
             m = re.match(r"^/api/v1/kb/([^/]+)/collections/link$", path)
             if m:
                 return self._json(200, collection_create(m.group(1), body), trace_id=tid)
+
+            m = re.match(r"^/api/v1/kb/([^/]+)/collections/template$", path)
+            if m:
+                return self._json(200, collection_create_from_template(m.group(1), body), trace_id=tid)
 
             m = re.match(r"^/api/v1/kb/([^/]+)/collections/([^/]+)/update$", path)
             if m:

@@ -93,18 +93,14 @@ export function KnowledgeCard({ kb, onEdit, onDelete }: KnowledgeCardProps) {
               <Pencil className="size-4" />
               编辑
             </DropdownMenuItem>
-            {kb.type !== "defect" && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={(e) => { e.stopPropagation(); onDelete(kb); }}
-                >
-                  <Trash2 className="size-4" />
-                  删除
-                </DropdownMenuItem>
-              </>
-            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={(e) => { e.stopPropagation(); onDelete(kb); }}
+            >
+              <Trash2 className="size-4" />
+              删除
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

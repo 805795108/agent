@@ -5,5 +5,4 @@ scope:
     - FastGPT-main/packages/global/support/
 source_files: []
 depends_on: []
-related_to:
-    - path: fastgpt/projects_app/account_team
+related_to: []

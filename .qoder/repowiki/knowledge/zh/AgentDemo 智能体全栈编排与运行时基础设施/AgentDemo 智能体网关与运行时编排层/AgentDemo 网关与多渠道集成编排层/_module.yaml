@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/backend/gateway
+title: AgentDemo 网关与多渠道集成编排层
+scope:
+    - agent-demo/backend/app/
+source_files: []
+depends_on: []
+related_to: []

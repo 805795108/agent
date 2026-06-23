@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: fastgpt/packages/web/core_domain_components
-title: 核心领域业务组件库
-scope:
-    - FastGPT-main/packages/web/components/core/
-source_files: []
-depends_on: []
-related_to:
-    - path: fastgpt/projects_app/shared_ui_services/core_domain

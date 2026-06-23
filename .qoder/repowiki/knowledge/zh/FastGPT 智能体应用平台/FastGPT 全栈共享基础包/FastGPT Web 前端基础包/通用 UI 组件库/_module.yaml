@@ -5,5 +5,4 @@ scope:
     - FastGPT-main/packages/web/components/common/
 source_files: []
 depends_on: []
-related_to:
-    - path: fastgpt/projects_app/shared_ui_services/shared_cross_cutting
+related_to: []

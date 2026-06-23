@@ -1,0 +1,58 @@
+---
+description: Loop Engineering 循环执行的四条红线 + 收尾约束。当运行 loop-runner / triage-discover / planned-development(Loop 模式) 或迭代目录存在 LOOP-STATE.json 时强制生效，保证自动化循环越快也不积累 comprehension debt。
+globs: []
+alwaysApply: true
+---
+
+# Loop Engineering 红线（Loop Guardrails）
+
+## 前提守卫
+
+仅当满足任一条件时本规则生效，否则**静默跳过**：
+
+- 当前正在执行 `loop-runner` / `triage-discover` / `loop-state` 技能
+- `planned-development` 运行在 Loop / worktree 基底
+- 当前迭代目录存在 `LOOP-STATE.json`
+
+> 设计依据：loop 越自动化，越需要明确的测试、review、质量标准与边界控制。否则它只会更快地产生低质量代码，让团队积累 comprehension debt。人的杠杆点上移到"设计循环 + 守住门禁"，而不是退出。
+
+---
+
+## 红线一：/goal 是硬闸
+
+任务进入 `review`（或合并）前，必须由 **checker** 逐条核对 [`.agent/skills/shared/project-config.md`](../../.agent/skills/shared/project-config.md) 中对应 `goal_ref` 的完成判据，**全部通过**才放行：
+
+- backend：`uv run ruff check app/` + `uv run pytest` 全绿 + 变更项 100% 覆盖 + 合约一致 + 审查零 Critical/Important
+- web：`pnpm check` + `pnpm test` + `pnpm test:e2e` 全绿 + 覆盖完整 + UI 清单全交付
+
+任一不通过 → 任务回炉（`review`/`doing` → `backlog`），禁止"看起来应该没问题"放行。证据（命令 + 结果摘要）必须写入 LOOP-STATE 任务的 `evidence`。
+
+## 红线二：maker ≠ checker
+
+实现与验证必须是**上下文隔离的不同子代理**，禁止自评自批（don't let the worker grade its own homework）：
+
+- backend：maker = `tdd-developer`(+`write-deliver-test`)，checker = `check-reviewer`
+- web：maker = `web-feature-dev-sop-skill`，checker = `web-test-validate-skill`(+`web-ui-fidelity-test-skill`)
+
+子代理间不传递执行结论，各自独立读 task、独立运行验证、独立判断。
+
+## 红线三：并行度 = review 带宽天花板
+
+同时处于 `doing` 的任务数不得超过 `LOOP-STATE.json` 的 `config.max_parallel`。超出容量的候选**只入 backlog，不派活**——宁可积压也不超发。worktree 解决的是机器层冲突，人的 review 带宽才是真正上限。
+
+## 红线四：人工合并闸口 + 强制沉淀
+
+- `config.auto_merge` 默认 `false`：通过 /goal 的任务停在 `review`，合并到主干必须人工确认。事件触发（loop-autofix）一律产出 **DRAFT PR**。
+- 每个 `done` 任务必须 `write-dev-context` 沉淀关键决策；命中坑/失败尝试必须 `defect-knowledge-base` 落缺陷卡。开工前对任务做一次 defect-kb Auto-RAG 检索，规避重复踩坑。
+
+---
+
+## 收尾约束
+
+| 约束 | 说明 |
+|------|------|
+| worktree 隔离 | 每个 Task 独立 `git worktree` 派活，完成即合并回集成分支并回收，禁止多 Task 共用 checkout |
+| 状态落盘 | 每次状态流转经 `loop-state transition` 写 `LOOP-STATE.json`（含 `log`），保证中断可恢复 |
+| 冲突必记录 | 权威源矛盾写 `conflict.md` 并置 `blocked`，等用户决策，禁止 AI 擅自裁决 |
+| 编排层禁写 | loop-runner / triage-discover 只读结果、控流程、写状态；所有代码改动经 Task 工具调子代理 |
+| 最小化修复 | 自动修复遵循 `no-regression-introduction` 规则，scope 最小，不机会主义重构 |

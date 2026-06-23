@@ -113,6 +113,43 @@ Git 基线: [BASE_SHA 短哈希]
 - 跳过某些 Task
 - 只执行部分 Task（如 "先做 task-001 到 task-003"）
 
+### 阶段一-B：执行基底选择（单分支 vs Worktree 隔离）
+
+本技能支持两种执行基底，**互斥**，在阶段一确认执行计划时一并确认：
+
+| 基底 | 触发条件 | 隔离粒度 | 并行 | ④ 收尾机制 |
+|------|---------|---------|------|-----------|
+| **单分支检查点**（默认/独立调用） | 用户未启用 Loop 模式 | 当前分支串行 | 否 | `git commit` 检查点 |
+| **Worktree 隔离**（Loop 模式） | 由 `loop-runner` 调用，或用户显式要求"并行/worktree/loop 模式"，或迭代目录存在 `LOOP-STATE.json` | 每 Task 独立 `git worktree` | 是（受 `max_parallel` 限制） | worktree 合并回集成分支 |
+
+> 两种基底的 ①②③ 三阶段流水线**完全一致**，只有"代码在哪个 checkout 上跑"和"④ 如何落地变更"不同。下文凡标注「Loop 模式」的内容仅在 Worktree 隔离基底下生效。
+
+#### Worktree 隔离基底（Loop 模式）
+
+**核心原则**：每个 Task（或同一并行分组的每个 Task）在**独立的 git worktree** 中执行，maker 与 checker 子代理都在该 worktree 的 checkout 上工作，彼此不踩文件。这是 Loop Engineering "Worktrees so two agents working in parallel don't step on each other" 的落地。
+
+**集成分支约定**：所有 Task 的 worktree 从 `BASE_SHA` 派生，完成后合并回**集成分支**（默认 `loop/{ITER_NAME}`；若由 loop-runner 传入则用其指定分支）。集成分支最终由人工 review 后并入主干。
+
+**每个 Task 开工前**（替代单分支模式的 `TASK_START_SHA` 记录）：
+
+```bash
+# 集成分支只创建一次（首个 Task 前）
+git rev-parse --verify "loop/${ITER_NAME}" 2>/dev/null || git branch "loop/${ITER_NAME}" "${BASE_SHA}"
+
+# 每个 Task 一个 worktree + 任务分支，从集成分支派生
+WT_DIR=".worktrees/${ITER_NAME}/task-${NNN}"
+git worktree add -b "task/${ITER_NAME}/${NNN}" "${WT_DIR}" "loop/${ITER_NAME}"
+```
+
+> 子代理调度时，在 prompt 的路径变量中使用 worktree 内的 task 文件路径与工作目录，使 maker/checker 的所有读写都发生在 `${WT_DIR}` 内（`isolation: worktree` 的等价落地）。`${UNIT_TEST_CWD}` 等命令需相对 `${WT_DIR}` 解析。
+
+**并行批次**：`task-overview.md` 已给出并行分组。同一分组内、无共享文件交集的 Task 可**同时**各开一个 worktree 并行跑 ①②③，并行度上限 = `LOOP-STATE.json` 的 `config.max_parallel`（默认 3）。跨分组仍按依赖拓扑串行。编排层为每个并行 Task 维护独立的 `{WT_DIR, branch, start_sha}` 记录。
+
+**LOOP-STATE 联动**：进入 Loop 模式时，每次状态变化通过 `loop-state` 技能的 `transition` 操作落盘：
+- 开 worktree 派活 → `transition task=Task-{NNN} to=doing worktree={WT_DIR} branch=...`
+- ③ 通过且 ④ 合并完成 → `transition task=Task-{NNN} to=review evidence=...`（证据为 `/goal` 验证命令与结果）
+- 发现权威源矛盾 → 写 conflict.md 后 `transition to=blocked blocker_ref=CONFLICT-{NNN}`
+
 ### 阶段二：逐 Task 执行三阶段流水线
 
 对每个 Task，按严格顺序执行三个**独立**子代理，完成后执行收尾保护：
@@ -270,7 +307,9 @@ Check 发现问题 → 编排层分类处置（编排层自身禁止改代码）
 
 #### ④ 收尾保护（编排层执行，每个 Task 三阶段通过后）
 
-每个 Task 的 ①②③ 全部通过后，编排层在进入下一个 Task 前执行：
+每个 Task 的 ①②③ 全部通过后，编排层在进入下一个 Task 前执行。**按执行基底分两种落地**：
+
+**单分支检查点基底（默认）：**
 
 ```bash
 # A. 记录变更文件清单（存入编排层内存，供后续 Task 的共享文件感知查询）
@@ -283,9 +322,33 @@ git add -A && git commit -m "checkpoint: Task-{NNN} 完成 — [Task 描述]"
 cd ${UNIT_TEST_CWD} && ${UNIT_TEST_CMD}
 ```
 
-> 若 `${UNIT_TEST_CMD}` 未配置，跳过 C 步并在汇报中标注"未执行即时回归（缺少单测命令）"，建议补全配置。
+**Worktree 隔离基底（Loop 模式）：**
 
-**回归通过** → 更新 `TASK_START_SHA = HEAD`，进入下一个 Task。
+```bash
+# A. 在 worktree 内记录变更清单 + 提交任务分支
+cd ${WT_DIR}
+git diff --name-only {TASK_START_SHA}..HEAD          # start_sha = 开工时集成分支 HEAD
+git add -A && git commit -m "Task-${NNN} 完成 — [Task 描述]"
+
+# B. 在 worktree 内先跑即时回归，确保自身绿
+cd ${WT_DIR}/${UNIT_TEST_CWD#agent-demo/} && ${UNIT_TEST_CMD}   # 路径相对 worktree 解析
+
+# C. 合并回集成分支（在主工作树执行，--no-ff 保留 Task 边界）
+cd <主工作树根>
+git merge --no-ff "task/${ITER_NAME}/${NNN}" -m "merge: Task-${NNN}"
+
+# D. 合并后跨 Task 回归（集成分支上跑全量单测）
+cd ${UNIT_TEST_CWD} && ${UNIT_TEST_CMD}
+
+# E. 回收 worktree（清理自身 checkout）
+git worktree remove "${WT_DIR}"
+```
+
+> 合并冲突按"共享文件感知"处理：冲突文件必然是前序 Task 已改的共享文件，调用 ${TDD_AGENT} 在集成分支上消解冲突并重跑回归，禁止编排层手动改代码。回收 worktree 后通过 `loop-state transition to=review` 落盘。
+
+> 若 `${UNIT_TEST_CMD}` 未配置，跳过回归步并在汇报中标注"未执行即时回归（缺少单测命令）"，建议补全配置。
+
+**回归通过** → 单分支模式更新 `TASK_START_SHA = HEAD`；Loop 模式更新该 Task 的集成分支基点，进入下一个 Task（或并行批次的下一批）。
 
 **回归失败** → 根据失败测试归属定位：
 - 属于当前 Task → 调用 ${TDD_AGENT} 修复 → 重跑 `${UNIT_TEST_CMD}`
@@ -371,10 +434,12 @@ Git 基线: [BASE_SHA]
 
 ## 执行规则
 
-- **严格串行**：一个 Task 的 ①②③④ 全部完成后再开始下一个
-- 每个 Task 完成一个阶段后立即更新 todo 状态（精确到阶段级）
+- **串行 / 并行**：
+  - 单分支基底 → **严格串行**，一个 Task 的 ①②③④ 全部完成后再开始下一个。
+  - Worktree 隔离基底（Loop 模式）→ 同一并行分组内、无共享文件交集的 Task 可**并行**（各自独立 worktree），并行度 ≤ `config.max_parallel`；跨分组按依赖拓扑串行。每个并行 Task 仍各自完整走 ①②③④。
+- 每个 Task 完成一个阶段后立即更新 todo 状态（精确到阶段级）；Loop 模式同时通过 `loop-state transition` 落盘到 `LOOP-STATE.json`
 - 若某个 Task 阻塞（如依赖未就绪），跳过并标记，继续执行下一个 Task
-- **编排层内存**：维护每个已完成 Task 的 `{start_sha, checkpoint_sha, modified_files}` 记录，用于共享文件感知注入（① prompt）、回归失败定位（④）和总结报告
+- **编排层内存**：维护每个 Task 的 `{start_sha, checkpoint_sha/branch, worktree, modified_files}` 记录，用于共享文件感知注入（① prompt）、回归/合并冲突定位（④）和总结报告
 
 ## 任务状态机
 
@@ -415,8 +480,8 @@ pending → tdd_in_progress → tdd_done → test_in_progress → test_done → 
 ## 中断与恢复
 
 如果执行过程中被中断：
-1. 检查 todo 列表中每个 Task 的**阶段级状态**
-2. 对已完成的 Task，用 Git 检查点恢复变更文件清单（`git diff --name-only` 对比检查点 SHA）
+1. 检查 todo 列表中每个 Task 的**阶段级状态**；Loop 模式下优先读取 `LOOP-STATE.json`（`loop-state` OP=status）作为权威恢复源
+2. 对已完成的 Task，用 Git 检查点恢复变更文件清单（`git diff --name-only` 对比检查点 SHA）；Loop 模式下用 `git worktree list` 找出残留 worktree，对照 LOOP-STATE 中 `status==doing` 的任务判断是否需要清理或续跑
 3. 从上次未完成的**阶段**继续（如 `tdd_done` → 从 ② 场景测试开始，`test_done` → 从 ③ Check 开始，`guard_phase` → 重新执行 ④ 收尾保护）
 4. 已完成的阶段不重复执行
 
@@ -424,8 +489,11 @@ pending → tdd_in_progress → tdd_done → test_in_progress → test_done → 
 
 | 约束 | 说明 |
 |------|------|
-| **严格顺序** | 每个 Task 必须 ①→②→③→④ 顺序执行，不可跳过或调换 |
+| **严格顺序** | 每个 Task 必须 ①→②→③→④ 顺序执行，不可跳过或调换（并行批次中每个 Task 各自遵守此顺序） |
 | **门控通过** | 前一阶段未通过不能进入下一阶段 |
+| **Worktree 隔离** | Loop 模式下每个 Task 在独立 `git worktree` 执行，maker/checker 都在该 checkout 工作；完成后合并回集成分支并回收 worktree，禁止多个 Task 共用同一 checkout |
+| **并行受控** | 并行度 ≤ `LOOP-STATE.json` 的 `config.max_parallel`（即 review 带宽天花板），且同批 Task 无共享文件交集 |
+| **状态落盘** | Loop 模式下每次状态流转必须经 `loop-state transition` 写入 `LOOP-STATE.json`，便于中断恢复 |
 | **编排层禁写** | 编排层（主 Agent）**禁止直接修改**源代码、单元测试或场景测试脚本。所有开发和修复必须通过 Task 工具调用子代理（tdd-developer / write-deliver-test）执行。编排层只负责读取结果、分类处置和流程控制 |
 | **Task 工具调度** | 所有子代理调用**必须使用 Task 工具**并指定 `subagent_type`（tdd-developer / write-deliver-test / check-reviewer），不可用其他方式替代 |
 | **上下文隔离** | 子代理之间不传递执行结论，保持独立判断。唯一例外：可传递前序 Task 的变更文件清单（纯路径列表） |

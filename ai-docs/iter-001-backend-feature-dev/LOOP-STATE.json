@@ -1,0 +1,14 @@
+{
+  "iteration": "iter-001-backend-feature-dev",
+  "base_sha": "300ee90",
+  "updated_at": "2026-06-22 11:56",
+  "config": {
+    "max_parallel": 3,
+    "auto_merge": false
+  },
+  "tasks": [],
+  "review_queue": [],
+  "log": [
+    { "ts": "2026-06-22 11:56", "task": null, "from": null, "to": "init", "by": "loop-state" }
+  ]
+}

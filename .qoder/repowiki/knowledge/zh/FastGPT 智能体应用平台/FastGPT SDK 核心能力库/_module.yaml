@@ -5,6 +5,4 @@ scope:
     - FastGPT-main/sdk/
 source_files: []
 depends_on: []
-related_to:
-    - path: fastgpt/projects_sandbox
-    - path: agent_demo/backend/harness/integrations
+related_to: []

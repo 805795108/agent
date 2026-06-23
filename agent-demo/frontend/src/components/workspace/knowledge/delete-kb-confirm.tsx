@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,11 +21,17 @@ interface DeleteKBConfirmProps {
 
 export function DeleteKBConfirm({ kb, onOpenChange }: DeleteKBConfirmProps) {
   const deleteKB = useDeleteKB();
+  const [error, setError] = useState("");
 
   const handleDelete = async () => {
     if (!kb) return;
-    await deleteKB.mutateAsync(kb.id);
-    onOpenChange(false);
+    setError("");
+    try {
+      await deleteKB.mutateAsync(kb.id);
+      onOpenChange(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "删除失败");
+    }
   };
 
   return (
@@ -35,6 +43,8 @@ export function DeleteKBConfirm({ kb, onOpenChange }: DeleteKBConfirmProps) {
             确定要删除知识库 <strong className="text-foreground">{kb?.name}</strong> 吗？此操作不可恢复，所有数据集和数据将被永久删除。
           </DialogDescription>
         </DialogHeader>
+
+        {error && <p className="text-sm text-destructive">{error}</p>}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

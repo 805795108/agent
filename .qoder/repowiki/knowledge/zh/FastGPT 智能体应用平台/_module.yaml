@@ -1,8 +1,0 @@
-schema_version: 1
-module_path: fastgpt
-title: FastGPT 智能体应用平台
-scope:
-    - FastGPT-main/
-source_files: []
-depends_on: []
-related_to: []

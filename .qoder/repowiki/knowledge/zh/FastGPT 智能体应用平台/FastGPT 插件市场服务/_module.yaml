@@ -5,5 +5,4 @@ scope:
     - FastGPT-main/projects/marketplace/
 source_files: []
 depends_on: []
-related_to:
-    - path: fastgpt/packages/service/third_provider
+related_to: []

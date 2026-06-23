@@ -236,6 +236,14 @@ async def create_kb_collection_from_link(kb_id: str, req: CreateCollectionReques
         raise _to_gateway_error(exc) from exc
 
 
+@router.post("/kb/{kb_id}/collections/template")
+async def create_kb_collection_from_template(kb_id: str, req: CreateCollectionRequest) -> dict[str, Any]:
+    try:
+        return await get_knowledge_client().kb_collection_create_template(kb_id, req.model_dump())
+    except Exception as exc:
+        raise _to_gateway_error(exc) from exc
+
+
 @router.get("/kb/{kb_id}/collections/{col_id}")
 async def get_kb_collection(kb_id: str, col_id: str) -> dict[str, Any]:
     try:

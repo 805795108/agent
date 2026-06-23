@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain/uploads
+title: 文件上传核心领域逻辑
+scope:
+    - agent-demo/frontend/src/core/uploads/
+source_files: []
+depends_on: []
+related_to: []

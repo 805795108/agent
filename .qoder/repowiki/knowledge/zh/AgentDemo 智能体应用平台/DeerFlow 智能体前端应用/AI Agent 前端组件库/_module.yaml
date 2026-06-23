@@ -1,8 +1,0 @@
-schema_version: 1
-module_path: agent_demo/frontend/components
-title: AI Agent 前端组件库
-scope:
-    - agent-demo/frontend/src/components/
-source_files: []
-depends_on: []
-related_to: []

@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: agent_demo/frontend/app_routes/root_auth
+title: 认证与初始化路由模块
+scope:
+    - agent-demo/frontend/src/app/(auth)/
+    - agent-demo/frontend/src/app/page.tsx
+    - agent-demo/frontend/src/app/layout.tsx
+source_files: []
+depends_on: []
+related_to: []

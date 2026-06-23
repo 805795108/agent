@@ -1,0 +1,126 @@
+name: Loop Autofix
+
+# Loop Engineering 阶段 2：事件触发的自修复循环。
+#
+# 触发源：
+#   * CI 失败（workflow_run conclusion == failure）→ 在失败分支基础上起草修复 PR
+#   * 新 bug issue（issues opened / labeled bug）→ 起草修复 PR 关联该 issue
+#
+# 设计红线（与 loop-runner / project-config 的 /goal 一致）：
+#   * 全部产出为 DRAFT PR，必须人工 review 合并（auto_merge=false）
+#   * 修复前先 defect-kb Auto-RAG 检索历史踩坑
+#   * 修复后必须本地跑通对应 /goal 命令，证据写入 PR 正文
+#   * 任何带 skip-autofix 标签的 PR/issue 一律跳过
+#
+# 需要的仓库 secret：
+#   * ANTHROPIC_API_KEY —— Claude Code agent 鉴权（Settings → Secrets）
+#   * GITHUB_TOKEN   —— 默认提供，用于建分支 / 开 PR / 评论
+
+on:
+  workflow_run:
+    workflows: ["Unit Tests", "Frontend Unit Tests", "E2E Tests", "Lint Check"]
+    types: [completed]
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  # ── CI 失败 → 起草修复 PR ────────────────────────────────────────────────
+  autofix-ci:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.head_branch != 'main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: loop-autofix-ci-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout failing branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      - name: Skip guard (skip-autofix label on associated PR)
+        id: guard
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = context.payload.workflow_run.head_branch;
+            const prs = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', head: `${owner}:${branch}`, per_page: 100,
+            });
+            const skip = prs.some(p => p.labels.some(l => l.name === 'skip-autofix'));
+            core.setOutput('skip', skip ? 'true' : 'false');
+            core.setOutput('pr', prs.length ? String(prs[0].number) : '');
+
+      - name: Setup Claude Code
+        if: steps.guard.outputs.skip != 'true'
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Draft fix with Claude Code agent
+        if: steps.guard.outputs.skip != 'true'
+        uses: anthropics/claude-code-action@beta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            你是 Loop Engineering 的自修复执行器（阶段 2）。CI 工作流 '${{ github.event.workflow_run.name }}' 在分支 '${{ github.event.workflow_run.head_branch }}' 上失败：${{ github.event.workflow_run.html_url }}
+
+            严格按以下循环执行（遵守仓库内 .agent/skills 下 loop-state / loop-runner / defect-knowledge-base 的约定）：
+            1. 拉取该 workflow run 的失败日志，定位失败的测试/lint 根因（信运行结果不信猜测）。
+            2. 开工前用 defect-knowledge-base 检索历史缺陷卡（Auto-RAG），命中则参考其修复策略。
+            3. 在新分支 loop/autofix/${{ github.event.workflow_run.head_branch }} 上做最小化修复，不做机会主义重构。
+            4. 按 .agent/skills/shared/project-config.md 的 /goal 判据本地跑通对应命令（backend: uv run ruff check app/ + uv run pytest；web: pnpm check + pnpm test）。未全绿不得开 PR。
+            5. 用 gh 开一个 DRAFT PR（base=${{ github.event.workflow_run.head_branch }}），正文包含：根因、改动摘要、/goal 验证命令与结果、关联失败 run 链接。
+            6. 若命中踩坑或失败尝试，用 defect-knowledge-base 落缺陷卡。
+            硬约束：只起草 DRAFT PR 供人工 review，禁止直接 push 到 main；改动范围最小化。
+
+  # ── 新 bug issue → 起草修复 PR ───────────────────────────────────────────
+  autofix-issue:
+    if: >-
+      github.event_name == 'issues' &&
+      contains(github.event.issue.labels.*.name, 'bug') &&
+      !contains(github.event.issue.labels.*.name, 'skip-autofix')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: loop-autofix-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Claude Code
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Draft fix with Claude Code agent
+        uses: anthropics/claude-code-action@beta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            你是 Loop Engineering 的自修复执行器（阶段 2）。处理 bug issue #${{ github.event.issue.number }}：${{ github.event.issue.title }}
+
+            严格按以下循环执行（遵守 .agent/skills 下 loop-state / loop-runner / defect-knowledge-base 约定）：
+            1. 用 gh 读取 issue #${{ github.event.issue.number }} 全文与复现步骤，定位根因（能复现先复现）。
+            2. 开工前用 defect-knowledge-base Auto-RAG 检索历史缺陷卡，命中则参考修复策略。
+            3. 在新分支 loop/autofix/issue-${{ github.event.issue.number }} 做最小化修复。
+            4. 按 project-config.md 的 /goal 判据本地跑通对应命令（backend/web 按改动域），未全绿不得开 PR。
+            5. 加一个能复现该 bug 场景的测试，验证修复有效。
+            6. 用 gh 开 DRAFT PR（base=main），正文含根因/改动/验证证据，并写 'Closes #${{ github.event.issue.number }}'。
+            7. 命中踩坑用 defect-knowledge-base 落缺陷卡。
+            硬约束：只起草 DRAFT PR 供人工 review，禁止直接 push 到 main。

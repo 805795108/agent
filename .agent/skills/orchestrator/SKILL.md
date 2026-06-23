@@ -55,6 +55,7 @@ Step 5: 完成汇报
 > - `backend` — 服务端需求开发 SOP（**7 个 skill，已落地**；主链：start-iteration → prd → prd-opt → system-design-opt → split-task → planned-development）
 > - `qa` — QA 自动化（**已落地 3 个**：jira-bug / create-bug-issue（含 claude 变体）；`domain-profiles.md` 中登记的 generate-testcases / validate-* / execute-tests 等为**规划中，skill 未落地**）
 > - `web` — Web 前端（**已落地 10 个 + web-shared-skill 共享 reference**；自 cultural-tourism-game 移植并适配 agent-demo 栈；主链：web-arch-doc → web-tech-design ↺ web-tech-design-validate → web-feature-dev-sop → {web-write-tests ↺ web-test-validate, web-rd-testing, web-ui-fidelity-test}，Bug 支线 web-issue-fix → web-fix-bug-ui）
+> - `loop` — Loop Engineering 编排层（**已落地 3 个**：loop-state（记忆脊柱）/ loop-runner（半自动循环执行器，封装 backend planned-development 与 web SOP）/ triage-discover（定时发现任务大脑）；在 backend/web 的 SOP 之上封一层自动循环，配合 `agent-demo/.github/workflows/loop-autofix.yml` 事件触发与 `.qoder/rules/loop-engineering.mdc` 红线）
 
 ---
 

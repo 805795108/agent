@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain/models
+title: 模型配置与状态管理
+scope:
+    - agent-demo/frontend/src/core/models/
+source_files: []
+depends_on: []
+related_to: []

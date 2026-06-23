@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, Database, FlaskConical, Settings } from "lucide-react";
+import { ArrowLeftIcon, Database, FlaskConical } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -9,16 +9,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useKnowledgeBaseDetail } from "@/core/knowledge";
 
 import { CollectionTable } from "./collection-table";
-import { ConfigPanel } from "./config-panel";
 import { DataCardView } from "./data-card";
+import { InfoSidebar } from "./info-sidebar";
 import { SearchTestPanel } from "./search-test";
 
-type TabKey = "collections" | "test" | "config";
+type TabKey = "collections" | "test";
 
 const tabs: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: "collections", label: "数据集", icon: <Database className="size-4" /> },
   { key: "test", label: "搜索测试", icon: <FlaskConical className="size-4" /> },
-  { key: "config", label: "配置", icon: <Settings className="size-4" /> },
 ];
 
 export function KBDetailLayout({ kbId }: { kbId: string }) {
@@ -51,10 +50,10 @@ export function KBDetailLayout({ kbId }: { kbId: string }) {
   }
 
   return (
-    <main className="min-h-screen bg-background px-6 py-6 text-foreground">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-h-screen bg-background px-4 py-4 text-foreground">
+      <div className="mx-auto max-w-[1400px]">
         {/* Breadcrumb + Back */}
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mb-3 flex items-center gap-3">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -67,51 +66,62 @@ export function KBDetailLayout({ kbId }: { kbId: string }) {
               className="cursor-pointer text-muted-foreground hover:text-foreground"
               onClick={() => router.push("/workspace/knowledge")}
             >
-              知识库
+              根目录
             </span>
             <span className="text-muted-foreground">/</span>
             <span className="font-medium">{kb.name}</span>
           </div>
         </div>
 
-        {/* Tab Bar - hidden when viewing data card */}
+        {/* Tab Bar - centered, hidden when viewing data card */}
         {!collectionId && (
-          <div className="mb-6 flex items-center gap-1 border-b border-border">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                  activeTab === tab.key
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-              </button>
-            ))}
+          <div className="relative mb-3 flex items-center border-b border-border">
+            <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`flex items-center gap-1.5 rounded-t-md border-b-2 px-5 py-2 text-sm font-medium transition-colors ${
+                    activeTab === tab.key
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Tab Content */}
-        <div className="flex gap-6">
-          <div className="min-w-0 flex-1">
+        {/* Main: Left content + Right Info sidebar */}
+        <div className="flex gap-3">
+          {/* Left content area */}
+          <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-card shadow-sm">
             {collectionId ? (
-              <DataCardView
-                kbId={kbId}
-                collectionId={collectionId}
-                kb={kb}
-                onBack={() => router.push(`/workspace/knowledge/detail/${kbId}`)}
-              />
+              <div className="p-4">
+                <DataCardView
+                  kbId={kbId}
+                  collectionId={collectionId}
+                  kb={kb}
+                  onBack={() => router.push(`/workspace/knowledge/detail/${kbId}`)}
+                />
+              </div>
             ) : (
-              <>
+              <div className="p-4">
                 {activeTab === "collections" && <CollectionTable kbId={kbId} kb={kb} />}
                 {activeTab === "test" && <SearchTestPanel kbId={kbId} />}
-                {activeTab === "config" && <ConfigPanel kb={kb} />}
-              </>
+              </div>
             )}
           </div>
+
+          {/* Right Info sidebar - hidden in DataCardView and on small screens */}
+          {!collectionId && (
+            <aside className="hidden lg:block w-[17rem] shrink-0 overflow-y-auto rounded-lg border border-border bg-card shadow-sm">
+              <InfoSidebar kb={kb} />
+            </aside>
+          )}
         </div>
       </div>
     </main>

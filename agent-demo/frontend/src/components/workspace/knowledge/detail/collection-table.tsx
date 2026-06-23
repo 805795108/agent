@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  UploadIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -43,6 +44,13 @@ import {
 } from "@/core/knowledge";
 import type { KBCollection, KnowledgeBase } from "@/core/knowledge";
 
+import {
+  FileSourceSelector,
+  ImportWizard,
+  TemplateImportModal,
+} from "../import";
+import type { ImportSource } from "../import";
+
 interface CollectionTableProps {
   kbId: string;
   kb: KnowledgeBase;
@@ -60,14 +68,48 @@ function getCollectionIcon(type: string) {
 function getStatusBadge(status: string) {
   switch (status) {
     case "active":
-      return <Badge className="bg-green-100 text-green-700 border-green-200">就绪</Badge>;
+      return <Badge className="bg-emerald-50 text-emerald-600 border-emerald-200">已就绪</Badge>;
     case "training":
-      return <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200">训练中</Badge>;
+      return <Badge className="bg-amber-50 text-amber-600 border-amber-200">训练中</Badge>;
     case "error":
       return <Badge variant="destructive">错误</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;
   }
+}
+
+function getTrainingTypeLabel(type?: string) {
+  switch (type) {
+    case "chunk":
+      return "分块存储";
+    case "fullText":
+      return "全文存储";
+    default:
+      return "分块存储";
+  }
+}
+
+function getTypeBadgeLabel(type: string) {
+  switch (type) {
+    case "link":
+      return "LINK";
+    case "text":
+      return "TXT";
+    default:
+      return type.toUpperCase().slice(0, 4);
+  }
+}
+
+function formatDateTime(iso?: string) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  return d.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function CollectionTable({ kbId, kb }: CollectionTableProps) {
@@ -80,6 +122,10 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
   const [newColName, setNewColName] = useState("");
   const [newColText, setNewColText] = useState("");
   const [editName, setEditName] = useState("");
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardSource, setWizardSource] = useState<ImportSource>("fileLocal");
+  const [sourceSelectorOpen, setSourceSelectorOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(false);
 
   const { data, isLoading } = useKBCollections(kbId, { search_key: searchKey, page, page_size: 20 });
   const createCol = useCreateKBCollection();
@@ -140,10 +186,35 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
             className="pl-9"
           />
         </div>
-        <Button size="sm" onClick={() => setCreateOpen(true)}>
-          <PlusIcon className="size-4" />
-          创建数据集
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm">
+              <PlusIcon className="size-4" />
+              新建/导入
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => setSourceSelectorOpen(true)}
+            >
+              <FileTextIcon className="size-4" />
+              文本数据集
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setCreateOpen(true)}
+            >
+              <PlusIcon className="size-4" />
+              空白数据集
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => setTemplateOpen(true)}
+            >
+              <UploadIcon className="size-4" />
+              CSV 模板导入
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Table */}
@@ -152,18 +223,19 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50">
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">名称</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">类型</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">数据量</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">状态</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">启用</th>
-                <th className="px-4 py-3 text-right font-medium text-muted-foreground">操作</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">名称</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">处理模式</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">数据量</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">创建/更新时间</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">状态</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">启用</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">操作</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8">
+                  <td colSpan={7} className="px-4 py-8">
                     <div className="space-y-2">
                       {Array.from({ length: 3 }).map((_, i) => (
                         <Skeleton key={i} className="h-8 w-full" />
@@ -175,8 +247,8 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
 
               {!isLoading && collections.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                    暂无数据集，点击"创建数据集"开始添加数据
+                  <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                    暂无数据集，点击“新建/导入”开始添加数据
                   </td>
                 </tr>
               )}
@@ -193,6 +265,9 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
                     <div className="flex items-center gap-2">
                       {getCollectionIcon(col.type)}
                       <span className="font-medium">{col.name}</span>
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 leading-tight">
+                        {getTypeBadgeLabel(col.type)}
+                      </Badge>
                       {col.tags?.length > 0 && (
                         <div className="flex gap-1">
                           {col.tags.slice(0, 2).map((tag) => (
@@ -209,10 +284,16 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {col.training_type === "chunk" ? "分块" : col.training_type || "分块"}
+                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                    {getTrainingTypeLabel(col.training_type)}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{col.data_count}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <div className="flex flex-col gap-0.5">
+                      <span>{formatDateTime(col.created_at)}</span>
+                      <span className="text-muted-foreground/70">{formatDateTime(col.updated_at)}</span>
+                    </div>
+                  </td>
                   <td className="px-4 py-3">{getStatusBadge(col.status)}</td>
                   <td className="px-4 py-3">
                     <Switch
@@ -382,6 +463,26 @@ export function CollectionTable({ kbId, kb }: CollectionTableProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* File Source Selector & Import Wizard */}
+      <FileSourceSelector
+        open={sourceSelectorOpen}
+        onOpenChange={setSourceSelectorOpen}
+        onSelect={(source) => {
+          setWizardSource(source);
+          setWizardOpen(true);
+        }}
+      />
+      <ImportWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        source={wizardSource}
+        kbId={kbId}
+      />
+      <TemplateImportModal
+        open={templateOpen}
+        onOpenChange={setTemplateOpen}
+        kbId={kbId}
+      />
     </div>
   );
 }

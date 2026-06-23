@@ -8,6 +8,4 @@ scope:
     - FastGPT-main/projects/app/src/pages/config/
 source_files: []
 depends_on: []
-related_to:
-    - path: agent_demo/public_skills
-    - path: fastgpt/packages/service/support
+related_to: []

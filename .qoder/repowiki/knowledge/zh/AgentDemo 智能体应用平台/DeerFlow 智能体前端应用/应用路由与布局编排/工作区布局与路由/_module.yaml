@@ -1,9 +1,0 @@
-schema_version: 1
-module_path: agent_demo/frontend/app_routes/workspace
-title: 工作区布局与路由
-scope:
-    - agent-demo/frontend/src/app/workspace/
-source_files: []
-depends_on: []
-related_to:
-    - path: agent_demo/frontend/core_domain/threads

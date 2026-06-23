@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: agent_demo/backend/harness/config_and_utils
+title: Agent Demo 基础设施与配置中心
+scope:
+    - agent-demo/backend/packages/harness/agent_demo/config/
+    - agent-demo/backend/packages/harness/agent_demo/tracing/
+    - agent-demo/backend/packages/harness/agent_demo/uploads/
+    - agent-demo/backend/packages/harness/agent_demo/utils/
+    - agent-demo/backend/packages/harness/agent_demo/reflection/
+    - agent-demo/backend/packages/harness/agent_demo/knowledge/
+source_files: []
+depends_on: []
+related_to: []

@@ -2,11 +2,11 @@
 schema_version: 1
 locale: zh-CN
 branch: main
-exported_at: "2026-06-15T03:00:51Z"
+exported_at: "2026-06-15T03:57:03Z"
 modules:
     "":
-        dir_name: 智能体应用与知识库协同平台
-        title: 智能体应用与知识库协同平台
+        dir_name: 智能体应用与知识库协同编排平台
+        title: 智能体应用与知识库协同编排平台
         scope:
             - .gitignore
         source_files: []
@@ -14,31 +14,31 @@ modules:
         depends_on: []
         related_to: []
     agent_demo:
-        dir_name: AgentDemo 智能体应用平台
-        title: AgentDemo 智能体应用平台
+        dir_name: AgentDemo 智能体全栈编排与运行时基础设施
+        title: AgentDemo 智能体全栈编排与运行时基础设施
         scope:
             - agent-demo/
         source_files: []
         children:
-            - agent_demo/frontend
             - agent_demo/backend
-            - agent_demo/docker_infra
             - agent_demo/kb_service
             - agent_demo/public_skills
+            - agent_demo/docker_infra
+            - agent_demo/frontend
         depends_on: []
         related_to: []
     agent_demo/backend:
-        dir_name: AgentDemo 智能体后端服务
-        title: AgentDemo 智能体后端服务
+        dir_name: AgentDemo 智能体网关与运行时编排层
+        title: AgentDemo 智能体网关与运行时编排层
         scope:
             - agent-demo/backend/
         source_files: []
         children:
-            - agent_demo/backend/tests
-            - agent_demo/backend/harness
             - agent_demo/backend/gateway
-            - agent_demo/backend/evals
+            - agent_demo/backend/tests
             - agent_demo/backend/docs_and_scripts
+            - agent_demo/backend/evals
+            - agent_demo/backend/harness
         depends_on: []
         related_to: []
     agent_demo/backend/docs_and_scripts:
@@ -50,8 +50,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/document
+        related_to: []
     agent_demo/backend/evals:
         dir_name: AgentDemo 离线与实时评估框架
         title: AgentDemo 离线与实时评估框架
@@ -60,17 +59,16 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/agents
+        related_to: []
     agent_demo/backend/gateway:
-        dir_name: 智能体网关与多渠道集成中心
-        title: 智能体网关与多渠道集成中心
+        dir_name: AgentDemo 网关与多渠道集成编排层
+        title: AgentDemo 网关与多渠道集成编排层
         scope:
             - agent-demo/backend/app/
         source_files: []
         children:
-            - agent_demo/backend/gateway/gateway
             - agent_demo/backend/gateway/channels
+            - agent_demo/backend/gateway/gateway
         depends_on: []
         related_to: []
     agent_demo/backend/gateway/channels:
@@ -81,8 +79,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/runtime_and_persistence
+        related_to: []
     agent_demo/backend/gateway/gateway:
         dir_name: API网关与认证授权中心
         title: API网关与认证授权中心
@@ -91,23 +88,20 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/auth
-            - path: agent_demo/backend/harness/runtime_and_persistence
-            - path: agent_demo/frontend/core_domain/api_client
+        related_to: []
     agent_demo/backend/harness:
-        dir_name: 智能体运行时核心框架 (Agent Harness)
-        title: 智能体运行时核心框架 (Agent Harness)
+        dir_name: Agent Demo 智能体运行时编排核心
+        title: Agent Demo 智能体运行时编排核心
         scope:
             - agent-demo/backend/packages/harness/
         source_files: []
         children:
-            - agent_demo/backend/harness/sandbox_and_security
-            - agent_demo/backend/harness/integrations
-            - agent_demo/backend/harness/tools_and_skills
-            - agent_demo/backend/harness/agents
-            - agent_demo/backend/harness/runtime_and_persistence
             - agent_demo/backend/harness/config_and_utils
+            - agent_demo/backend/harness/runtime_and_persistence
+            - agent_demo/backend/harness/sandbox_and_security
+            - agent_demo/backend/harness/tools_and_skills
+            - agent_demo/backend/harness/integrations
+            - agent_demo/backend/harness/agents
         depends_on: []
         related_to: []
     agent_demo/backend/harness/agents:
@@ -118,10 +112,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/tools_and_skills
-            - path: agent_demo/frontend/core_domain/memory
-            - path: agent_demo/backend/evals
+        related_to: []
     agent_demo/backend/harness/config_and_utils:
         dir_name: Agent Demo 基础设施与配置中心
         title: Agent Demo 基础设施与配置中心
@@ -135,8 +126,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/uploads
+        related_to: []
     agent_demo/backend/harness/integrations:
         dir_name: Agent Integrations & Model Adapters
         title: Agent Integrations & Model Adapters
@@ -147,10 +137,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/models
-            - path: fastgpt/projects_infra_services
-            - path: fastgpt/sdk
+        related_to: []
     agent_demo/backend/harness/runtime_and_persistence:
         dir_name: Agent Runtime & Persistence
         title: Agent Runtime & Persistence
@@ -160,10 +147,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/gateway/channels
-            - path: agent_demo/frontend/core_domain/artifacts
-            - path: agent_demo/backend/gateway/gateway
+        related_to: []
     agent_demo/backend/harness/sandbox_and_security:
         dir_name: 沙箱执行与工具调用护栏
         title: 沙箱执行与工具调用护栏
@@ -173,8 +157,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_sandbox
+        related_to: []
     agent_demo/backend/harness/tools_and_skills:
         dir_name: 智能体工具与技能管理
         title: 智能体工具与技能管理
@@ -184,10 +167,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/agents
-            - path: agent_demo/frontend/core_domain/skills
-            - path: agent_demo/public_skills
+        related_to: []
     agent_demo/backend/tests:
         dir_name: 后端集成与回归测试套件
         title: 后端集成与回归测试套件
@@ -196,8 +176,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/test_root
+        related_to: []
     agent_demo/docker_infra:
         dir_name: AgentDemo Docker 基础设施与沙箱编排
         title: AgentDemo Docker 基础设施与沙箱编排
@@ -206,8 +185,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/deploy
+        related_to: []
     agent_demo/frontend:
         dir_name: DeerFlow 智能体前端应用
         title: DeerFlow 智能体前端应用
@@ -215,23 +193,23 @@ modules:
             - agent-demo/frontend/
         source_files: []
         children:
-            - agent_demo/frontend/core_domain
-            - agent_demo/frontend/config_build
             - agent_demo/frontend/content_docs
             - agent_demo/frontend/app_routes
             - agent_demo/frontend/tests
+            - agent_demo/frontend/core_domain
+            - agent_demo/frontend/config_build
             - agent_demo/frontend/components
         depends_on: []
         related_to: []
     agent_demo/frontend/app_routes:
-        dir_name: 应用路由与布局编排
-        title: 应用路由与布局编排
+        dir_name: 应用路由编排与状态隔离层
+        title: 应用路由编排与状态隔离层
         scope:
             - agent-demo/frontend/src/app/
         source_files: []
         children:
-            - agent_demo/frontend/app_routes/content_routes
             - agent_demo/frontend/app_routes/root_auth
+            - agent_demo/frontend/app_routes/content_routes
             - agent_demo/frontend/app_routes/workspace
             - agent_demo/frontend/app_routes/api_endpoints
         depends_on: []
@@ -258,8 +236,8 @@ modules:
         depends_on: []
         related_to: []
     agent_demo/frontend/app_routes/root_auth:
-        dir_name: 认证与初始化流程
-        title: 认证与初始化流程
+        dir_name: 认证与初始化路由模块
+        title: 认证与初始化路由模块
         scope:
             - agent-demo/frontend/src/app/(auth)/
             - agent-demo/frontend/src/app/page.tsx
@@ -269,18 +247,17 @@ modules:
         depends_on: []
         related_to: []
     agent_demo/frontend/app_routes/workspace:
-        dir_name: 工作区布局与路由
-        title: 工作区布局与路由
+        dir_name: 工作区核心布局与路由
+        title: 工作区核心布局与路由
         scope:
             - agent-demo/frontend/src/app/workspace/
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/threads
+        related_to: []
     agent_demo/frontend/components:
-        dir_name: AI Agent 前端组件库
-        title: AI Agent 前端组件库
+        dir_name: AI Agent UI Components
+        title: AI Agent UI Components
         scope:
             - agent-demo/frontend/src/components/
         source_files: []
@@ -297,8 +274,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/scripts
+        related_to: []
     agent_demo/frontend/content_docs:
         dir_name: DeerFlow 多语言文档内容模块
         title: DeerFlow 多语言文档内容模块
@@ -307,8 +283,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/document
+        related_to: []
     agent_demo/frontend/core_domain:
         dir_name: LangGraph 智能体前端核心领域层
         title: LangGraph 智能体前端核心领域层
@@ -316,21 +291,21 @@ modules:
             - agent-demo/frontend/src/core/
         source_files: []
         children:
-            - agent_demo/frontend/core_domain/skills
+            - agent_demo/frontend/core_domain/core_utils
             - agent_demo/frontend/core_domain/models
             - agent_demo/frontend/core_domain/uploads
-            - agent_demo/frontend/core_domain/artifacts
+            - agent_demo/frontend/core_domain/skills
             - agent_demo/frontend/core_domain/tasks
-            - agent_demo/frontend/core_domain/threads
             - agent_demo/frontend/core_domain/agents
-            - agent_demo/frontend/core_domain/core_utils
-            - agent_demo/frontend/core_domain/memory
-            - agent_demo/frontend/core_domain/api_client
-            - agent_demo/frontend/core_domain/i18n
             - agent_demo/frontend/core_domain/auth
-            - agent_demo/frontend/core_domain/settings
-            - agent_demo/frontend/core_domain/mcp
+            - agent_demo/frontend/core_domain/api_client
             - agent_demo/frontend/core_domain/knowledge
+            - agent_demo/frontend/core_domain/artifacts
+            - agent_demo/frontend/core_domain/settings
+            - agent_demo/frontend/core_domain/memory
+            - agent_demo/frontend/core_domain/threads
+            - agent_demo/frontend/core_domain/i18n
+            - agent_demo/frontend/core_domain/mcp
         depends_on: []
         related_to: []
     agent_demo/frontend/core_domain/agents:
@@ -350,8 +325,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/gateway/gateway
+        related_to: []
     agent_demo/frontend/core_domain/artifacts:
         dir_name: 智能体产物加载与预览
         title: 智能体产物加载与预览
@@ -360,8 +334,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/runtime_and_persistence
+        related_to: []
     agent_demo/frontend/core_domain/auth:
         dir_name: 认证与会话管理
         title: 认证与会话管理
@@ -370,8 +343,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/gateway/gateway
+        related_to: []
     agent_demo/frontend/core_domain/core_utils:
         dir_name: 前端核心工具与领域逻辑
         title: 前端核心工具与领域逻辑
@@ -392,15 +364,14 @@ modules:
         depends_on: []
         related_to: []
     agent_demo/frontend/core_domain/i18n:
-        dir_name: 国际化与多语言支持
-        title: 国际化与多语言支持
+        dir_name: 国际化与多语言支持模块
+        title: 国际化与多语言支持模块
         scope:
             - agent-demo/frontend/src/core/i18n/
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/web/i18n
+        related_to: []
     agent_demo/frontend/core_domain/knowledge:
         dir_name: 知识库管理模块
         title: 知识库管理模块
@@ -409,8 +380,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/threads
+        related_to: []
     agent_demo/frontend/core_domain/mcp:
         dir_name: MCP 配置管理
         title: MCP 配置管理
@@ -419,8 +389,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_infra_services
+        related_to: []
     agent_demo/frontend/core_domain/memory:
         dir_name: 用户记忆管理
         title: 用户记忆管理
@@ -429,8 +398,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/agents
+        related_to: []
     agent_demo/frontend/core_domain/models:
         dir_name: 模型配置与状态管理
         title: 模型配置与状态管理
@@ -439,8 +407,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/integrations
+        related_to: []
     agent_demo/frontend/core_domain/settings:
         dir_name: 本地设置与线程上下文管理
         title: 本地设置与线程上下文管理
@@ -458,8 +425,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/tools_and_skills
+        related_to: []
     agent_demo/frontend/core_domain/tasks:
         dir_name: 子任务状态管理与解析
         title: 子任务状态管理与解析
@@ -470,16 +436,14 @@ modules:
         depends_on: []
         related_to: []
     agent_demo/frontend/core_domain/threads:
-        dir_name: 对话线程管理与交互
-        title: 对话线程管理与交互
+        dir_name: 会话线程管理与交互
+        title: 会话线程管理与交互
         scope:
             - agent-demo/frontend/src/core/threads/
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/knowledge
-            - path: agent_demo/frontend/app_routes/workspace
+        related_to: []
     agent_demo/frontend/core_domain/uploads:
         dir_name: 文件上传核心领域逻辑
         title: 文件上传核心领域逻辑
@@ -488,8 +452,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/config_and_utils
+        related_to: []
     agent_demo/frontend/tests:
         dir_name: 前端自动化测试套件
         title: 前端自动化测试套件
@@ -498,8 +461,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/app_assets_tests
+        related_to: []
     agent_demo/kb_service:
         dir_name: 缺陷知识库服务 (Defect KB Service)
         title: 缺陷知识库服务 (Defect KB Service)
@@ -507,9 +469,9 @@ modules:
             - agent-demo/services/kb/
         source_files: []
         children:
-            - agent_demo/kb_service/kb_engine
-            - agent_demo/kb_service/kb_tests
             - agent_demo/kb_service/kb_server
+            - agent_demo/kb_service/kb_tests
+            - agent_demo/kb_service/kb_engine
         depends_on: []
         related_to: []
     agent_demo/kb_service/kb_engine:
@@ -520,19 +482,16 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/kb_service/kb_server
+        related_to: []
     agent_demo/kb_service/kb_server:
-        dir_name: 知识库即服务 (KB-as-a-Service) 与治理检索引擎
-        title: 知识库即服务 (KB-as-a-Service) 与治理检索引擎
+        dir_name: 知识库即服务 (KB-as-a-Service)
+        title: 知识库即服务 (KB-as-a-Service)
         scope:
             - agent-demo/services/kb/server/
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/kb_service/kb_engine
-            - path: fastgpt/projects_app/dataset
+        related_to: []
     agent_demo/kb_service/kb_tests:
         dir_name: 知识库服务测试模块
         title: 知识库服务测试模块
@@ -550,9 +509,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/dashboard_config
-            - path: agent_demo/backend/harness/tools_and_skills
+        related_to: []
     fastgpt:
         dir_name: FastGPT 智能体应用平台
         title: FastGPT 智能体应用平台
@@ -561,15 +518,15 @@ modules:
         source_files: []
         children:
             - fastgpt/projects_app
-            - fastgpt/projects_sandbox
+            - fastgpt/projects_marketplace
             - fastgpt/test_root
-            - fastgpt/sdk
-            - fastgpt/projects_infra_services
-            - fastgpt/packages
+            - fastgpt/projects_sandbox
             - fastgpt/deploy
             - fastgpt/document
+            - fastgpt/packages
             - fastgpt/scripts
-            - fastgpt/projects_marketplace
+            - fastgpt/sdk
+            - fastgpt/projects_infra_services
         depends_on: []
         related_to: []
     fastgpt/deploy:
@@ -580,8 +537,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/docker_infra
+        related_to: []
     fastgpt/document:
         dir_name: FastGPT 官方文档与知识库站点
         title: FastGPT 官方文档与知识库站点
@@ -590,9 +546,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/content_docs
-            - path: agent_demo/backend/docs_and_scripts
+        related_to: []
     fastgpt/packages:
         dir_name: FastGPT 全栈共享基础包
         title: FastGPT 全栈共享基础包
@@ -600,9 +554,9 @@ modules:
             - FastGPT-main/packages/
         source_files: []
         children:
+            - fastgpt/packages/service
             - fastgpt/packages/global
             - fastgpt/packages/web
-            - fastgpt/packages/service
         depends_on: []
         related_to: []
     fastgpt/packages/global:
@@ -613,8 +567,8 @@ modules:
         source_files: []
         children:
             - fastgpt/packages/global/core
-            - fastgpt/packages/global/common
             - fastgpt/packages/global/openapi
+            - fastgpt/packages/global/common
             - fastgpt/packages/global/support
         depends_on: []
         related_to: []
@@ -635,8 +589,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/service/core
+        related_to: []
     fastgpt/packages/global/openapi:
         dir_name: OpenAPI 规范定义模块
         title: OpenAPI 规范定义模块
@@ -654,8 +607,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/account_team
+        related_to: []
     fastgpt/packages/service:
         dir_name: FastGPT 后端服务核心运行时
         title: FastGPT 后端服务核心运行时
@@ -663,11 +615,11 @@ modules:
             - FastGPT-main/packages/service/
         source_files: []
         children:
+            - fastgpt/packages/service/third_provider
             - fastgpt/packages/service/core
+            - fastgpt/packages/service/common
             - fastgpt/packages/service/support
             - fastgpt/packages/service/worker
-            - fastgpt/packages/service/common
-            - fastgpt/packages/service/third_provider
         depends_on: []
         related_to: []
     fastgpt/packages/service/common:
@@ -687,9 +639,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/global/core
-            - path: fastgpt/projects_app/shared_ui_services/core_domain
+        related_to: []
     fastgpt/packages/service/support:
         dir_name: 平台支撑服务模块
         title: 平台支撑服务模块
@@ -698,9 +648,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/account_team
-            - path: fastgpt/projects_app/dashboard_config
+        related_to: []
     fastgpt/packages/service/third_provider:
         dir_name: 第三方服务集成适配器
         title: 第三方服务集成适配器
@@ -709,8 +657,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_marketplace
+        related_to: []
     fastgpt/packages/service/worker:
         dir_name: 后台任务与 Worker 池管理
         title: 后台任务与 Worker 池管理
@@ -719,8 +666,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_sandbox
+        related_to: []
     fastgpt/packages/web:
         dir_name: FastGPT Web 前端基础包
         title: FastGPT Web 前端基础包
@@ -728,11 +674,11 @@ modules:
             - FastGPT-main/packages/web/
         source_files: []
         children:
-            - fastgpt/packages/web/core_domain_components
-            - fastgpt/packages/web/shared_utils
-            - fastgpt/packages/web/common_ui_components
-            - fastgpt/packages/web/i18n
             - fastgpt/packages/web/hooks
+            - fastgpt/packages/web/shared_utils
+            - fastgpt/packages/web/core_domain_components
+            - fastgpt/packages/web/i18n
+            - fastgpt/packages/web/common_ui_components
         depends_on: []
         related_to: []
     fastgpt/packages/web/common_ui_components:
@@ -743,8 +689,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/shared_ui_services/shared_cross_cutting
+        related_to: []
     fastgpt/packages/web/core_domain_components:
         dir_name: 核心领域业务组件库
         title: 核心领域业务组件库
@@ -753,8 +698,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/shared_ui_services/core_domain
+        related_to: []
     fastgpt/packages/web/hooks:
         dir_name: 通用 UI 交互与状态管理 Hooks
         title: 通用 UI 交互与状态管理 Hooks
@@ -772,8 +716,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/i18n
+        related_to: []
     fastgpt/packages/web/shared_utils:
         dir_name: 前端共享工具与状态管理
         title: 前端共享工具与状态管理
@@ -795,13 +738,13 @@ modules:
             - FastGPT-main/projects/app/
         source_files: []
         children:
-            - fastgpt/projects_app/dashboard_config
-            - fastgpt/projects_app/shared_ui_services
-            - fastgpt/projects_app/app_assets_tests
             - fastgpt/projects_app/chat
-            - fastgpt/projects_app/dataset
-            - fastgpt/projects_app/app_management
             - fastgpt/projects_app/account_team
+            - fastgpt/projects_app/shared_ui_services
+            - fastgpt/projects_app/dataset
+            - fastgpt/projects_app/app_assets_tests
+            - fastgpt/projects_app/app_management
+            - fastgpt/projects_app/dashboard_config
         depends_on: []
         related_to: []
     fastgpt/projects_app/account_team:
@@ -813,9 +756,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/service/support
-            - path: fastgpt/packages/global/support
+        related_to: []
     fastgpt/projects_app/app_assets_tests:
         dir_name: 应用资产与基础设施测试
         title: 应用资产与基础设施测试
@@ -830,8 +771,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/tests
+        related_to: []
     fastgpt/projects_app/app_management:
         dir_name: 应用全生命周期管理
         title: 应用全生命周期管理
@@ -841,8 +781,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/chat
+        related_to: []
     fastgpt/projects_app/chat:
         dir_name: 聊天交互与管理工作台
         title: 聊天交互与管理工作台
@@ -852,9 +791,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/dataset
-            - path: fastgpt/projects_app/app_management
+        related_to: []
     fastgpt/projects_app/dashboard_config:
         dir_name: 仪表盘与系统配置管理
         title: 仪表盘与系统配置管理
@@ -866,9 +803,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/public_skills
-            - path: fastgpt/packages/service/support
+        related_to: []
     fastgpt/projects_app/dataset:
         dir_name: 知识库管理与检索测试
         title: 知识库管理与检索测试
@@ -878,9 +813,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_app/chat
-            - path: agent_demo/kb_service/kb_server
+        related_to: []
     fastgpt/projects_app/shared_ui_services:
         dir_name: FastGPT 前端应用共享基础设施
         title: FastGPT 前端应用共享基础设施
@@ -907,9 +840,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/web/core_domain_components
-            - path: fastgpt/packages/service/core
+        related_to: []
     fastgpt/projects_app/shared_ui_services/shared_cross_cutting:
         dir_name: 全局共享类型与通用UI组件库
         title: 全局共享类型与通用UI组件库
@@ -920,8 +851,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/web/common_ui_components
+        related_to: []
     fastgpt/projects_app/shared_ui_services/support_domain:
         dir_name: 支持域业务模块
         title: 支持域业务模块
@@ -942,9 +872,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/core_domain/mcp
-            - path: agent_demo/backend/harness/integrations
+        related_to: []
     fastgpt/projects_marketplace:
         dir_name: FastGPT 插件市场服务
         title: FastGPT 插件市场服务
@@ -953,8 +881,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/packages/service/third_provider
+        related_to: []
     fastgpt/projects_sandbox:
         dir_name: 代码执行沙箱服务
         title: 代码执行沙箱服务
@@ -964,10 +891,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/harness/sandbox_and_security
-            - path: fastgpt/sdk
-            - path: fastgpt/packages/service/worker
+        related_to: []
     fastgpt/scripts:
         dir_name: 前端工程化辅助脚本
         title: 前端工程化辅助脚本
@@ -976,8 +900,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/frontend/config_build
+        related_to: []
     fastgpt/sdk:
         dir_name: FastGPT SDK 核心能力库
         title: FastGPT SDK 核心能力库
@@ -986,9 +909,7 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: fastgpt/projects_sandbox
-            - path: agent_demo/backend/harness/integrations
+        related_to: []
     fastgpt/test_root:
         dir_name: 集成测试基础设施与模拟环境
         title: 集成测试基础设施与模拟环境
@@ -997,5 +918,4 @@ modules:
         source_files: []
         children: []
         depends_on: []
-        related_to:
-            - path: agent_demo/backend/tests
+        related_to: []

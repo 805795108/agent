@@ -130,6 +130,9 @@ class KnowledgeClient:
     async def kb_collection_create_link(self, kb_id: str, payload: Mapping[str, Any]) -> dict[str, Any]:
         return await self._post_json(f"/kb/{kb_id}/collections/link", dict(payload))
 
+    async def kb_collection_create_template(self, kb_id: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        return await self._post_json(f"/kb/{kb_id}/collections/template", dict(payload))
+
     async def kb_collection_retrain(self, kb_id: str, col_id: str,
                                      payload: Mapping[str, Any]) -> dict[str, Any]:
         return await self._post_json(f"/kb/{kb_id}/collections/{col_id}/retrain", dict(payload))

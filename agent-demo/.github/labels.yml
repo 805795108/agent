@@ -109,6 +109,9 @@ labels:
   - name: skip-validation
     color: cccccc
     description: "Maintainer override: do not auto-add needs-validation on this PR"
+  - name: skip-autofix
+    color: cccccc
+    description: "Maintainer override: do not let Loop Autofix draft a fix PR for this PR/issue"
   - name: reviewing
     color: 5319e7
     description: A maintainer is reviewing this PR

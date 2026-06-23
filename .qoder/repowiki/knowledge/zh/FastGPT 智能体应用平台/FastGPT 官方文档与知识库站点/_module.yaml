@@ -5,6 +5,4 @@ scope:
     - FastGPT-main/document/
 source_files: []
 depends_on: []
-related_to:
-    - path: agent_demo/frontend/content_docs
-    - path: agent_demo/backend/docs_and_scripts
+related_to: []

@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain/knowledge
+title: 知识库管理模块
+scope:
+    - agent-demo/frontend/src/core/knowledge/
+source_files: []
+depends_on: []
+related_to: []

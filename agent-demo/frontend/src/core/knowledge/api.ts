@@ -91,7 +91,15 @@ export async function updateKnowledgeBase(
 
 export async function deleteKnowledgeBase(kbId: string): Promise<{ status: string }> {
   const response = await fetch(`${baseURL()}/kb/${kbId}`, { method: "DELETE" });
-  return response.json();
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`HTTP ${response.status}: ${errorText}`);
+  }
+  const result = await response.json();
+  if (result.status === "error") {
+    throw new Error(result.message || "删除失败");
+  }
+  return result;
 }
 
 export async function loadKnowledgeBaseDetail(kbId: string): Promise<KnowledgeBase> {
@@ -323,6 +331,19 @@ export async function kbSearchTest(
   req: SearchTestRequest,
 ): Promise<SearchTestResponse> {
   const response = await fetch(`${baseURL()}/kb/${kbId}/search-test`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(req),
+  });
+  return response.json();
+}
+
+// -- Template Import API --
+export async function createKBCollectionFromTemplate(
+  kbId: string,
+  req: { name?: string; file_id: string; type?: string; tags?: string[] },
+): Promise<KBCollection> {
+  const response = await fetch(`${baseURL()}/kb/${kbId}/collections/template`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(req),

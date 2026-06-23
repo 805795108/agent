@@ -6,6 +6,4 @@ scope:
     - FastGPT-main/projects/volume-manager/
 source_files: []
 depends_on: []
-related_to:
-    - path: agent_demo/frontend/core_domain/mcp
-    - path: agent_demo/backend/harness/integrations
+related_to: []

@@ -6,6 +6,4 @@ scope:
     - FastGPT-main/projects/app/src/pages/dataset/
 source_files: []
 depends_on: []
-related_to:
-    - path: fastgpt/projects_app/chat
-    - path: agent_demo/kb_service/kb_server
+related_to: []

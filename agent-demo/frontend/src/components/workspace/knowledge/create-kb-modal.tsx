@@ -76,6 +76,12 @@ export function CreateKBModal({ open, onOpenChange }: CreateKBModalProps) {
                     <span>通用知识库</span>
                   </div>
                 </SelectItem>
+                <SelectItem value="defect">
+                  <div className="flex items-center gap-2">
+                    <span>🐛</span>
+                    <span>缺陷知识库</span>
+                  </div>
+                </SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">

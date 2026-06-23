@@ -6,7 +6,4 @@ scope:
     - FastGPT-main/projects/code-sandbox/
 source_files: []
 depends_on: []
-related_to:
-    - path: agent_demo/backend/harness/sandbox_and_security
-    - path: fastgpt/sdk
-    - path: fastgpt/packages/service/worker
+related_to: []

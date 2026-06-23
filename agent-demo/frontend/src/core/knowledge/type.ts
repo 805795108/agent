@@ -199,3 +199,43 @@ export interface KnowledgeSearchRequest {
   use_query_extension?: boolean;
   deep_rag?: boolean;
 }
+
+// --- Import types ---
+export type ImportSource = "fileLocal" | "fileLink" | "fileCustom";
+
+export interface ImportSourceItem {
+  id: string;
+  sourceName: string;
+  file?: File;
+  dbFileId?: string;
+  link?: string;
+  rawText?: string;
+  status: "waiting" | "creating" | "finish" | "error";
+  errorMsg?: string;
+}
+
+export interface ImportChunkSettings {
+  training_type?: string;
+  chunk_size?: number;
+  overlap?: number;
+  chunk_split_mode?: string;
+}
+
+export interface FilePreviewChunk {
+  chunk_index: number;
+  q: string;
+  a?: string;
+}
+
+export interface FilePreviewResponse {
+  status: string;
+  chunks: FilePreviewChunk[];
+  total_chunks: number;
+}
+
+export interface TemplateImportRequest {
+  name?: string;
+  file_id: string;
+  type?: string;
+  tags?: string[];
+}

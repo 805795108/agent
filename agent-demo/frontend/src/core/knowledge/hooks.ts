@@ -5,6 +5,7 @@ import {
   createKBCollection,
   createKBCollectionFromFile,
   createKBCollectionFromLink,
+  createKBCollectionFromTemplate,
   deleteKBCollection,
   deleteKBData,
   deleteKnowledgeBase,
@@ -276,5 +277,19 @@ export function useKBSearchTest() {
   return useMutation({
     mutationFn: ({ kbId, ...req }: { kbId: string } & SearchTestRequest) =>
       kbSearchTest(kbId, req),
+  });
+}
+
+// -- Template Import hook --
+export function useCreateKBCollectionFromTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      kbId,
+      ...req
+    }: { kbId: string; name?: string; file_id: string; type?: string; tags?: string[] }) =>
+      createKBCollectionFromTemplate(kbId, req),
+    onSuccess: (_, { kbId }) =>
+      qc.invalidateQueries({ queryKey: ["knowledge", "kb", kbId, "collections"] }),
   });
 }

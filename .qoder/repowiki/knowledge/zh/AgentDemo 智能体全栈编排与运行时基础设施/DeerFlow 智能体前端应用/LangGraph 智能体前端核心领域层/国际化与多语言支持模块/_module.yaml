@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: agent_demo/frontend/core_domain/i18n
+title: 国际化与多语言支持模块
+scope:
+    - agent-demo/frontend/src/core/i18n/
+source_files: []
+depends_on: []
+related_to: []
